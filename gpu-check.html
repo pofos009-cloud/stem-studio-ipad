@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ตรวจการ์ดจอ (WebGPU)</title>
+<style>
+  body { font: 17px/1.5 -apple-system, system-ui, sans-serif; background: #0b1220; color: #e5e7eb; padding: 20px; }
+  h1 { font-size: 20px; }
+  .row { padding: 10px 12px; margin: 8px 0; border-radius: 10px; background: #111c2e; }
+  .ok { color: #4ade80; } .bad { color: #f87171; }
+  pre { white-space: pre-wrap; font-size: 13px; color: #9ca3af; }
+</style>
+</head>
+<body>
+<h1>🐱 ตรวจการ์ดจอของ iPad (WebGPU)</h1>
+<div class="row" id="main">หน้าหลัก: กำลังตรวจ…</div>
+<div class="row" id="worker">เธรดแยก (Worker): กำลังตรวจ…</div>
+<div class="row" id="frame">ในกรอบ (iframe): กำลังตรวจ…</div>
+<pre id="ua"></pre>
+<script>
+// ตรวจว่า Safari ให้ใช้การ์ดจอได้ไหม: หน้าหลัก / เธรดแยก (ตัวแยกเสียงทำงานในเธรดแยก) / ในกรอบ iframe
+const say = (id, ok, text) => { const e = document.getElementById(id); e.className = 'row ' + (ok ? 'ok' : 'bad'); e.textContent = (ok ? '✅ ' : '❌ ') + text }
+const probe = `async function chk() {
+  if (!self.navigator.gpu) return { ok: false, why: 'ไม่มี navigator.gpu' }
+  try {
+    const a = await navigator.gpu.requestAdapter({ powerPreference: 'high-performance' })
+    if (!a) return { ok: false, why: 'requestAdapter ได้ค่าว่าง' }
+    const i = a.info || {}
+    let dev = false
+    try { const d = await a.requestDevice(); dev = !!d; d.destroy() } catch (e) { return { ok: false, why: 'requestDevice: ' + e.message } }
+    return { ok: dev, why: (i.vendor || '') + ' ' + (i.architecture || '') + ' · maxBuffer ' + Math.round(a.limits.maxBufferSize / 1048576) + ' MB' }
+  } catch (e) { return { ok: false, why: e.message } }
+}`
+const run = new Function(probe + '; return chk()')
+const inFrame = location.hash === '#frame'
+if (inFrame) {
+  run().then((r) => parent.postMessage({ gpuCheck: r }, '*'))
+} else {
+  document.getElementById('ua').textContent = navigator.userAgent
+  run().then((r) => say('main', r.ok, 'หน้าหลัก: ' + r.why))
+  try {
+    const w = new Worker(URL.createObjectURL(new Blob([probe + '; chk().then((r) => postMessage(r))'], { type: 'text/javascript' })))
+    w.onmessage = (e) => say('worker', e.data.ok, 'เธรดแยก (Worker): ' + e.data.why)
+    w.onerror = (e) => say('worker', false, 'เธรดแยก (Worker): ' + e.message)
+  } catch (e) { say('worker', false, 'เธรดแยก (Worker): ' + e.message) }
+  const f = document.createElement('iframe')
+  f.allow = 'webgpu'; f.style.display = 'none'; f.src = location.pathname + '#frame'
+  addEventListener('message', (e) => { if (e.data && e.data.gpuCheck) say('frame', e.data.gpuCheck.ok, 'ในกรอบ (iframe): ' + e.data.gpuCheck.why) })
+  document.body.appendChild(f)
+}
+</script>
+</body>
+</html>
