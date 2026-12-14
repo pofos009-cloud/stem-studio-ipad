@@ -1,0 +1,444 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<title>แยกเสียง</title>
+<link rel="stylesheet" href="panel.css">
+</head>
+<body>
+<div id="app">
+  <header class="top">
+    <div class="brand" title="ลากตรงนี้เพื่อย้ายแผง · ดับเบิลคลิก = กลับไปมุมวิดีโอ"><img class="logo" src="icons/logo.svg" alt=""><b>แยกเสียง</b><small>Stem Studio</small></div>
+    <div class="perf" id="perf" title="ตรง = เสียงตรงกับเพลงต้นฉบับ · FPS ของหน้า YouTube · ภาพวิดีโอตก · แผงหน่วง&#10;เขียว = ลื่น · เหลือง = เริ่มหน่วง · แดง = แลค">
+      <span id="pfMatch" title="เสียงที่ได้ตรงกับเพลงต้นฉบับใน YouTube กี่เปอร์เซ็นต์ (ซิงค์ตรงเวลา × สัดส่วนเวลาที่ได้เสียงจาก AI × ความละเอียด)">ตรง –</span><span id="pfRam" title="RAM ของเครื่องนี้ (อ่านจากเครื่องยนต์บนเครื่อง)">RAM –</span><span id="pfFps">FPS –</span><span id="pfDrop">ตก –</span><span id="pfLag">หน่วง –</span>
+    </div>
+    <div class="top-btns">
+      <button id="btnLyr" class="icon lyr" title="🐱 น้องแมวเนื้อเพลง — เนื้อเพลง + คอร์ด ตัวใหญ่บนจอวิดีโอ (ใช้ได้กับเพลงที่แยกเสียงแล้ว)"><img src="icons/cat.svg" alt="น้องแมวเนื้อเพลง"></button>
+      <button id="btnPop" class="icon" title="แยกหน้าต่าง — เนื้อเพลง คอร์ด คลื่นเพลง และปุ่มควบคุม ลอยอยู่บนจอ Windows เหนือทุกโปรแกรม"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><rect x="12" y="11" width="7" height="6" rx="1" fill="currentColor" stroke="none"/></svg></button>
+      <button id="btnFx" class="icon" title="🎚 ปรับเสียงละเอียด — EQ 31 ย่าน · เอฟเฟกต์ · ชุดเสียงสำเร็จรูป 123 แบบ (รถแห่ คอนเสิร์ต ในรถ หมอลำ ฯลฯ)"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 21v-6"/><path d="M4 11V3"/><path d="M12 21v-9"/><path d="M12 8V3"/><path d="M20 21v-4"/><path d="M20 13V3"/><path d="M1.5 15h5"/><path d="M9.5 8h5"/><path d="M17.5 17h5"/></svg></button>
+      <button id="btnStats" class="icon stat" title="สถิติการแยกเสียง — เพลงไหนแยกเร็ว/ช้า เพลงที่แยกแล้ว และบทเรียนว่าทำยังไงให้เร็วขึ้น"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 20V12"/><path d="M12 20V6"/><path d="M19 20V3"/></svg></button>
+      <button id="btnSheet" class="icon" title="📜 แผ่นคอร์ด — เนื้อเพลงทั้งเพลง คอร์ดอยู่เหนือคำ ร้อง/เล่นตามได้ (ใช้ได้กับเพลงที่มีเนื้อเพลง)"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 3h7l5 5v13H7z"/><path d="M14 3v5h5"/><path d="M10 13h6M10 17h4"/></svg></button>
+      <button id="btnReload" class="icon" title="↻ โหลดใหม่ — กลับต้นเพลง ใช้ที่แยกไว้ต่อ เติมช่วงที่ขาด แล้วเล่นเอง (ไม่ต้องรีโหลดวิดีโอ) · Shift+กด = รีโหลดทั้งระบบ"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.3-5.6"/><path d="M20 4v5h-5"/></svg></button>
+      <button id="btnClaude" class="icon cst" hidden title="สถานะ Claude" style="font-size:15px;color:inherit">🤖</button>
+      <button id="btnLyrEdit" class="icon" title="✏️ แก้ซับเพลงนี้ — เคาะเฉพาะจุดที่คลาด ระบบจัดที่เหลือให้" style="font-size:15px;color:inherit">✏️</button>
+      <button id="btnNotes" class="icon" title="📝 โน้ตบั๊ก — พิมพ์ปัญหาที่เจอ + ดูสิ่งที่ระบบจดเอง" style="font-size:15px;color:inherit">📝<span id="btnNotesN" class="notes-n" hidden></span></button>
+      <button id="btnSettings" class="icon" title="⚙ ตั้งค่าทั้งหมด (หน้าตา · เนื้อเพลง · เล่น/รอ · เพลงคั่น · AI · คลัง/RAM)"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
+      <button id="btnTheme" class="icon" title="เปลี่ยนสีธีม"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18c1.1 0 1.5-.8 1.2-1.6-.4-1 .3-2.1 1.4-2.1H17a4 4 0 0 0 4-4c0-5-4-10.3-9-10.3z"/><circle cx="7.5" cy="11" r="1" fill="currentColor"/><circle cx="10" cy="7" r="1" fill="currentColor"/><circle cx="15" cy="7.5" r="1" fill="currentColor"/></svg></button>
+      <button id="btnOrient" class="icon" title="สลับแนวนอน / แนวตั้ง"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h13l-3-3M20 16H7l3 3"/></svg></button>
+      <button id="btnMin" class="icon" title="ย่อแผง"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 12h12"/></svg></button>
+      <button id="btnClose" class="icon" title="ปิดแผงและปิดการแยกเสียง"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+    </div>
+  </header>
+
+  <div id="mini" class="mini" hidden>
+    <span class="dot" id="miniDot"></span><span id="miniText">แยกเสียง</span><span class="perf-mini" id="pfMini"></span>
+    <button id="btnExpand" class="icon" title="ขยายแผง">▢</button>
+  </div>
+
+  <main id="body">
+    <button id="power" class="power">
+      <span class="power-ico">⏻</span>
+      <span class="power-txt"><b id="powerTitle">เปิดแยกเสียง</b><small id="powerSub">กดเพื่อแยกเสียงเพลงในคลิปนี้</small></span>
+    </button>
+
+    <div class="level">
+      <div class="seg seg3" id="levelSeg">
+        <button data-v="light" title="ไม่ใช้ AI — ไม่กินการ์ดจอ/RAM ตัดเสียงร้องที่อยู่กลางได้ราว 70–80%">⚡ เบา</button>
+        <button data-v="auto" title="AI + ปรับเองไม่ให้แลค (แนะนำ)">🎚 อัตโนมัติ</button>
+        <button data-v="fine" title="AI ละเอียดสุด ใช้การ์ดจอมากขึ้น">💎 ละเอียด</button>
+      </div>
+      <small class="hint" id="levelHint"></small>
+      <div class="np-chat" id="npChat">
+        <div class="np-head"><span class="np-mode" id="npMode">⌨️ คำสั่ง</span><span class="np-hint">พิมพ์หรือกดปุ่มตัวเลขด้านขวา · <b>00.</b> เปิดจอปุ่ม · <b>/01–/05</b> โหมด · <b>+ −</b> เสียง · <b>−1…−6</b> ปิดแทรค</span><button class="link np-help" id="npHelpBtn" title="ตารางคำสั่งทั้งหมด">📋</button></div>
+        <div class="np-log" id="npLog"></div>
+        <div class="np-in"><input id="npIn" placeholder="เช่น 00.  /02  -1  +" autocomplete="off" spellcheck="false"><button id="npGo" class="chip">ส่ง</button></div>
+        <div class="np-sug" id="npSug" hidden></div>
+        <div class="np-table" id="npTable" hidden></div>
+      </div>
+      <input type="checkbox" id="lightMode" hidden>
+    </div>
+
+    <section class="card status">
+      <div class="steps" id="steps">
+        <span data-s="load">โหลดโมเดล</span><span data-s="warm">อุ่นเครื่อง</span><span data-s="sep">แยกเสียง</span><span data-s="play">เล่น</span>
+      </div>
+      <div class="stline"><span class="dot" id="stDot"></span><span id="stText">ยังไม่เปิด</span></div>
+      <div class="bar"><div id="aheadBar"></div></div>
+      <div class="barlbl"><span>ตอนนี้</span><span id="aheadTxt">แยกไว้ล่วงหน้า 0 วิ</span><span id="aheadMax">+90 วิ</span></div>
+      <div class="start-ticks" id="startTicks" title="เลือกได้ทีละแบบ — มีผลกับเพลงถัดไป/กด ↻">
+        <label><input type="radio" name="startTick" value="smooth"> 🧊 โหลดก่อนค่อยเล่น <small>(หยุดรอ + เพลงคั่น)</small></label>
+        <label><input type="radio" name="startTick" value="fast"> ⚡ เล่นเลย มีเสียงตลอด <small>(ไม่หยุด ไม่ปิดเสียง)</small></label>
+        <label><input type="checkbox" id="webAutoTick"> 🔎 หาคอร์ดอัตโนมัติ</label>
+        <div class="tt-quick" id="ttQuickBox"><input id="ttQuick" placeholder="🔗 ลิงก์ YouTube + Enter = เล่นเลย · ลิงก์ TikTok + Enter = ดาวน์โหลด"><button id="ttQuickSave" class="chip" title="เปิดคลิปใน TikTok → กดดาวน์โหลดของ TikTok ครั้งเดียว → ระบบเก็บเข้าโฟลเดอร์ 📂 เพลงคั้น ให้เอง">⬇</button><button id="ttQuickGo" class="chip" title="เล่นลิงก์นี้เลย (YouTube/TikTok แบบฝังตัวเล่น)">▶</button><button id="ttQuickFile" class="chip" title="เลือกไฟล์วิดีโอ/เพลงที่บันทึกไว้ → เก็บในคลัง + เล่นเลย">📁</button><input type="file" id="ttQuickPick" accept="audio/*,video/*,.mp3,.wav,.m4a,.ogg,.flac,.mp4,.mov,.webm" hidden></div>
+        <button class="tick-gear" id="tickGear" title="⚙ ตั้งค่าหาคอร์ด/หน้าต่างคอร์ด (ครึ่งจอ · ตัวหนังสือ · เลื่อนไปที่คอร์ด)"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
+      </div>
+      <div class="songmap" title="ทั้งเพลง: สีเข้ม = แยกเสียงแล้ว (พร้อมเล่นลื่น) · สีจาง = YouTube โหลดมาแล้ว รอแยก · มืด = ยังไม่โหลด · เส้นขาว = ตอนนี้"><canvas id="songMap" width="300" height="12"></canvas></div>
+      <div class="barlbl"><span id="mapDone">ทั้งเพลง –</span><span id="mapLoad"></span></div>
+      <div class="jobs dlbox" id="dlBox" title="โหลดเสียงจากเน็ตกับแยกเสียงทำพร้อมกัน — ตัวเลข = ได้แล้ว / ทั้งเพลง · ความเร็ว (เท่าของเวลาเพลง)">
+        <div class="job"><span>📥 โหลดจากเน็ต</span><i class="jb"><i id="dlNetBar"></i></i><b id="dlNet">–</b></div>
+        <div class="job"><span>🧠 แยกเสียง</span><i class="jb"><i id="dlSepBar"></i></i><b id="dlSep">–</b></div>
+        <div class="dl-eta" id="dlEta"></div>
+        <div class="row-mini"><button id="interQuick" class="chip" title="เปิด/ปิดเพลงคั่นตอนนี้เลย (TikTok ตามลำดับ หรือเพลงคั่นในตัว)">🎵 เปิดเพลงคั่น</button><button id="winLockQuick" class="chip" title="ล็อก/ปลดล็อกตำแหน่งหน้าต่างทุกอัน (แผง · เพลงคั่น · คอร์ด)">🔒</button><small id="interQuickInfo" class="hint"></small></div>
+      </div>
+      <div class="jobs" id="jobBox" title="งานทั้งหมดของเพลงนี้ — ทำต่อเองตอนหยุดวิดีโอ/รอใต้แมว · ส่วนที่ทำแล้วเก็บไว้ในเครื่อง เปิดซ้ำไม่ต้องทำใหม่">
+        <div class="job"><span>🎛 แยกเสียง</span><i class="jb"><i id="jbSep"></i></i><b id="jtSep">–</b></div>
+        <div class="job"><span>🐱 ฟังเนื้อเพลง</span><i class="jb"><i id="jbLyr"></i></i><b id="jtLyr">–</b></div>
+        <div class="job"><span>📜 แผ่นคอร์ด</span><i class="jb"><i id="jbSheet"></i></i><b id="jtSheet">–</b></div>
+        <div class="job"><span>🎯 ตรงกับเสียง</span><i class="jb"><i id="jbSync"></i></i><b id="jtSync">–</b></div>
+      </div>
+      <div class="av-row" title="ถ้าได้ยินเสียงไม่ตรงกับปากนักร้อง/ภาพ ปรับตรงนี้ ระบบจำไว้"><span>🔊 เสียงเทียบภาพ</span><button id="avEarlier" class="link">⏪ เสียงช้าไป</button><b id="avOut">0 ms</b><button id="avLater" class="link">เสียงเร็วไป ⏩</button><button id="avReset" class="link" title="กลับค่าเดิม">↺</button></div>
+      <button class="chk-toggle" id="chkToggle" title="ดู/ซ่อนรายละเอียดสถานะทุกระบบ">▼ รายละเอียด</button>
+      <div class="ckbox" id="chkBox" aria-live="polite" hidden></div>
+      <div class="redo-row"><button class="chip" id="redoSoft" title="กลับต้นเพลง ใช้ที่แยกไว้ต่อ เติมเฉพาะช่วงที่ขาด (AI ค้าง = เริ่มใหม่)">↻ รีปกติ · เติมช่วงขาด</button><button class="chip" id="redoHard" title="ลบเสียงที่แยกไว้ของเพลงนี้ แล้วแยกใหม่ตั้งแต่ต้น (ใช้เมื่อเสียงขาด/เพี้ยนไม่หาย)">🔁 แยกเพลงนี้ใหม่ทั้งหมด</button></div>
+      <div class="stats">
+        <div><b id="sAhead">0 วิ</b><small>ล่วงหน้า</small></div>
+        <div><b id="sSpeed">–</b><small>ความเร็ว</small></div>
+        <div><b id="sSync">0</b><small>ซิงค์ (ms)</small></div>
+        <div><b id="sBackend">–</b><small>ประมวลผล</small></div>
+      </div>
+      <p class="fine" id="aiTeam"></p>
+      <p class="fine" id="diag"></p>
+    </section>
+
+    <div id="prep" class="prep" hidden>
+      <div class="prep-top"><b>⏳ กำลังเตรียมเพลง</b><span id="prepPct">0%</span></div>
+      <div class="bar big"><div id="prepBar"></div></div>
+      <div class="prep-sub"><span id="prepEta">กำลังเริ่ม…</span><button id="prepSkip" class="link">เล่นเลยไม่รอ</button></div>
+      <small class="hint">วิดีโอหยุดรอให้พร้อมก่อน แล้วจะเล่นต่อเองแบบลื่นยาวๆ</small>
+    </div>
+
+    <div id="notice" class="notice" hidden></div>
+    <button id="btnReloadPage" class="wide" hidden>⟳ รีโหลดหน้า YouTube ให้เลย</button>
+
+    <div class="mixq" id="mixChips" title="มิกซ์ด่วน: กดเลข 1 2 3 บนคีย์บอร์ดได้ (ตอนแผงถูกเลือกอยู่)">
+      <button class="chip" data-mix="1">1 · เพลงเต็ม</button><button class="chip" data-mix="2">2 · ดนตรีล้วน</button><button class="chip" data-mix="3">3 · เสียงร้อง</button>
+      <button class="chip" id="btnNextSong" title="ข้ามไปเพลงถัดไปของ YouTube">⏭ เพลงถัดไป</button>
+    </div>
+    <div class="tabs" role="tablist">
+      <button class="tab" data-mode="karaoke">คาราโอเกะ</button>
+      <button class="tab" data-mode="stems">แยก 6 แทรค</button>
+    </div>
+
+    <div class="cols">
+    <section id="paneKaraoke">
+      <div class="chips" id="karaokePresets">
+        <button class="chip" data-k="none">ไม่มีเสียงร้อง</button>
+        <button class="chip" data-k="guide">ร้องนำเบาๆ</button>
+        <button class="chip" data-k="orig">ต้นฉบับ</button>
+      </div>
+      <div class="row"><span class="sw" style="--c:#f472b6"></span><label>เสียงร้อง</label><input type="range" id="kVocals" min="0" max="150" step="1"><output id="kVocalsOut"></output></div>
+      <div class="row"><span class="sw" style="--c:#2dd4bf"></span><label>ดนตรี</label><input type="range" id="kMusic" min="0" max="150" step="1"><output id="kMusicOut"></output></div>
+    </section>
+
+    <section id="paneStems" hidden>
+      <div id="bigGate" class="notice" hidden></div>
+      <div id="stemRows"></div>
+    </section>
+
+    <section class="card">
+      <div class="keyrow">
+        <span class="lbl">คีย์</span>
+        <button id="keyDown" class="sq">−</button>
+        <div class="keyval"><b id="keyVal">0</b><small id="keyHint">คีย์เดิม</small></div>
+        <button id="keyUp" class="sq">+</button>
+        <button id="keyReset" class="link">รีเซ็ต</button>
+      </div>
+      <div class="row fine-key"><span></span><label>🔊 เสียงรวม</label><input type="range" id="volume" min="0" max="100" step="1"><output id="volumeOut"></output></div>
+      <div class="row fine-key"><span></span><label>ละเอียด</label><input type="range" id="cents" min="-100" max="100" step="1"><output id="centsOut"></output></div>
+    </section>
+
+    <section class="card chords" id="chordCard" hidden>
+      <div class="chord-now"><small>คอร์ดตอนนี้</small><b id="chordNow">–</b></div>
+      <div class="chord-next"><small>ถัดไป <span id="chordIn"></span></small><b id="chordNext">–</b></div>
+    </section>
+
+    <details class="card" id="eqBox" open>
+      <summary><span>🎛 แต่งเสียง (EQ)</span><small id="eqName">ปกติ</small></summary>
+      <div class="chips" id="eqPresets"></div>
+      <div class="eq" id="eqBands"></div>
+    </details>
+
+
+    <details class="card" id="moreBox">
+      <summary><span>⚙ ตั้งค่า</span><small>แยกตามฟีเจอร์</small></summary>
+      <div class="set-tabs" id="setTabs">
+        <button class="chip" data-cat="new">✨ ฟีเจอร์ใหม่</button><button class="chip" data-cat="look">🎨 หน้าตา</button><button class="chip" data-cat="lyr">🎤 เนื้อเพลง</button><button class="chip" data-cat="play">▶ เล่น/รอ</button>
+        <button class="chip" data-cat="inter">🎵 เพลงคั่น</button><button class="chip" data-cat="notes">📒 สมุดลิงก์</button><button class="chip" data-cat="ai">🧠 AI</button><button class="chip" data-cat="store">💾 คลัง/RAM</button>
+      </div>
+      <input id="setFind" class="set-find" placeholder="🔎 ค้นหาตั้งค่า เช่น แปล · เพลงคั่น · RAM · เสียง">
+      <div class="opt"><label>ความละเอียดการแยกเสียง</label>
+        <div class="seg seg4" id="qualitySeg"><button data-v="light">เบา</button><button data-v="balanced">สมดุล</button><button data-v="fine">ละเอียด</button><button data-v="max">สูงสุด</button></div>
+        <small class="hint" id="qualityHint"></small></div>
+      <div class="opt"><label>โมเดลโหมดคาราโอเกะ</label>
+        <select id="karaokeModel"><option value="small">ตัวเล็ก — เบา เร็ว (แนะนำ)</option><option value="big">ตัวใหญ่ 6 แทรค — ละเอียดกว่า แต่หนัก</option></select></div>
+      <div class="opt"><label>ภาพวิดีโอระหว่างแยกเสียง</label>
+        <select id="videoQ"><option value="keep">เท่าเดิม</option><option value="hd720">ไม่เกิน 720p (ลื่นกว่า)</option><option value="large">ไม่เกิน 480p (ลื่น)</option><option value="medium">ไม่เกิน 360p (ประหยัด RAM ที่สุด)</option></select>
+        <label><input type="checkbox" id="restoreQ"> แยกครบทั้งเพลงแล้ว คืนความละเอียดภาพเดิมให้</label></div>
+      <div class="opt"><label>ชดเชยการซิงค์ <output id="syncOut"></output></label>
+        <input type="range" id="sync" min="-300" max="300" step="10"></div>
+      <div class="opt"><label>ถ้าแยกไม่ทัน</label>
+        <select id="whenLate"><option value="light">ใช้โหมดเบาคั่น ไม่หยุดวิดีโอ (แนะนำ)</option><option value="wait">หยุดวิดีโอรอ</option><option value="original">เล่นเสียงต้นฉบับไปก่อน</option></select></div>
+      <div class="opt"><label>ตัวประมวลผล</label>
+        <select id="backendSel"><option value="auto">อัตโนมัติ (การ์ดจอก่อน)</option><option value="wasm">CPU เท่านั้น (ช้ามาก เครื่องนี้ไม่แนะนำ)</option></select></div>
+      <div class="opt"><label><input type="checkbox" id="keepAll"> เก็บทั้งเพลงไว้บันทึก (ใช้หน่วยความจำมาก)</label></div>
+      <div class="opt"><label>เริ่มเล่น (โหมด 6 แทรค)</label>
+        <div class="chips" id="startModeChips"><button class="chip" data-k="fast">⚡ เริ่มเร็ว — รอ ~20–30 วิ แยกต่อระหว่างเล่น</button><button class="chip" data-k="smooth">🧊 ลื่นสุด — แยกทั้งเพลงก่อน (รอนานกว่า)</button></div></div>
+      <div class="opt"><label><input type="checkbox" id="prepWait"> รอแยกเสียงให้ได้ 30% ของเพลงก่อนเริ่มเล่น (หายกระตุก แต่รอตอนเริ่ม)</label></div>
+      <div class="opt"><label><input type="checkbox" id="chordsOn"> แสดงคอร์ด (ใช้ CPU เพิ่ม)</label></div>
+      <div class="opt look"><label>🎨 หน้าตาบนจอวิดีโอ</label>
+        <small>ธีม</small><div class="chips" id="ovThemeChips"></div>
+        <small>ตัวละคร</small><div class="chips" id="iconChips"></div>
+        <small>คลื่นเพลง (ขยับตามเสียงที่ AI แยกแล้ว)</small><div class="chips" id="vizChips"></div>
+        <div id="decoBox">
+          <div class="row-mini"><label class="chk"><input type="checkbox" id="introOn"> ✨ เอฟเฟกต์ตอนเปิดระบบ</label><label class="chk"><input type="checkbox" id="introSnd"> 🔊 มีเสียง</label><button class="link" id="introTry">▶ ลองดู</button></div>
+          <small>🔤 ตัวหนังสือเนื้อเพลงบนวิดีโอ</small>
+          <div class="row-mini"><label class="ic-col">ฟอนต์ <select id="lyrFont">
+            <option value="">ตามระบบ (Sarabun)</option><option value="'Leelawadee UI'">Leelawadee UI</option><option value="Tahoma">Tahoma</option>
+            <option value="'Noto Sans Thai'">Noto Sans Thai</option><option value="'Segoe UI'">Segoe UI</option><option value="'Microsoft Sans Serif'">Microsoft Sans Serif</option>
+            <option value="'Angsana New'">Angsana New</option><option value="'Cordia New'">Cordia New</option><option value="'Browallia New'">Browallia New</option>
+          </select></label>
+          <label class="ic-col">ความหนา <select id="lyrWeight"><option value="600">ปกติ</option><option value="700">หนา</option><option value="800">หนามาก</option><option value="900">หนาสุด</option></select></label></div>
+          <small>สีคลื่นเพลง</small>
+          <div class="row-mini"><input type="color" id="vizCol" title="สีคลื่นเพลง"><button class="link" id="vizColRainbow">🌈 สีรุ้งตามธีม</button></div>
+          <small>ตัวละครของคุณ — ใส่รูป หรือพิมพ์ชื่อ แล้วเลือกรูปทรง (แทนแมว/หมี · เลือก "ไม่มี" ด้านบนเพื่อเอาออก)</small>
+          <div class="ic-maker">
+            <canvas id="icPrevCv" width="120" height="120" title="ตัวอย่างตัวละคร"></canvas>
+            <div class="ic-ctl">
+              <div class="row-mini"><input type="file" id="icFile" accept="image/*" hidden><button class="link" id="icPick">เลือกรูป…</button><button class="link" id="icPaste">📋 วางรูป</button><button class="link" id="icClear">เอาออก</button></div>
+              <div class="row-mini"><input id="icText" class="ic-text" maxlength="24" placeholder="หรือพิมพ์ชื่อ/ข้อความ เช่น ซาลาเปา"><button class="link" id="icUseText">ใช้ชื่อนี้</button></div>
+              <div class="row-mini"><label class="ic-col">ขอบ <input type="color" id="icBorder"></label><label class="ic-col">พื้น <input type="color" id="icBg"></label><label class="ic-col">ตัวอักษร <input type="color" id="icFg"></label><label class="chk"><input type="checkbox" id="icBw"> มีขอบ</label></div>
+            </div>
+          </div>
+          <div class="ic-shapes" id="icShapes"></div>
+          <small>🖼 ปิดหน้าคลิป — เอารูปใส่แทนวิดีโอ (เสียงยังเล่น · เนื้อเพลงอยู่ด้านบน · คลื่นเพลงใหญ่กลางจอ)</small>
+          <label class="chk"><input type="checkbox" id="cvOn"> เปิดใช้ (ปิดหน้าคลิป)</label>
+          <div class="row-mini"><input type="file" id="cvFile" accept="image/*" hidden><button class="link" id="cvPick">เลือกรูป…</button><button class="link" id="cvPaste">📋 วางรูป</button><button class="link" id="cvUseTheme">ใช้รูปธีม</button><button class="link" id="cvClear">เอาออก (ใช้พื้นตามธีม)</button></div>
+          <div class="th-prev" id="cvPrev" title="ลากรูปมาวางตรงนี้ได้"><span>ไม่มีรูป = พื้นไล่สีตามธีม · ลากรูปมาวางได้</span></div>
+          <div class="th-edit">
+            <label>มืดลง <b id="cvDimTxt"></b><input type="range" id="cvDim" min="0" max="80" step="5"></label>
+            <label>การวางรูป <select id="cvFit"><option value="cover">เต็มจอ (ตัดขอบ)</option><option value="contain">ทั้งรูป (มีขอบดำ)</option></select></label>
+          </div>
+          <label class="chk"><input type="checkbox" id="cvIcon"> แสดงตัวละครกลางวงคลื่น</label>
+        </div>
+      </div>
+      <div class="opt look lyrbox"><label>🎤 เนื้อเพลง</label>
+        <small>แบบเนื้อเพลง</small>
+        <div class="chips" id="lyrViewChips"><button class="chip" data-k="karaoke">🎤 คาราโอเกะ (ทั้งบรรทัด ไล่สีตามเพลง)</button><button class="chip" data-k="classic">ท่อนสั้น</button></div>
+        <label class="chk"><input type="checkbox" id="webAutoSet"> 🔎 หาคอร์ดอัตโนมัติ — เปิดระบบ/เปลี่ยนเพลง แล้วเปิดหน้าคอร์ดเพลงนั้นและอ่านคอร์ดให้เอง</label>
+        <div class="cw-set">
+          <small>🪟 หน้าต่างคอร์ด — จัดให้ทันทีทุกครั้งที่เปิด/เปลี่ยนเพลง</small>
+          <div class="row-mini"><label class="ic-col">ตำแหน่ง <select id="cwLayout"><option value="dock">🧩 เรียงข้างแผง (แผง | เพลงคั่น / คอร์ด)</option><option value="half">ครึ่งจอขวา (YouTube ครึ่งซ้าย)</option><option value="third">1/3 จอขวา</option><option value="center">กลางจอ</option><option value="full">เต็มจอ (เห็นทั้งเพลง)</option><option value="keep">ไม่ต้องจัด</option></select></label>
+          <label class="ic-col">ตัวหนังสือ <select id="cwZoom"><option value="0.8">80%</option><option value="0.9">90%</option><option value="1">100%</option><option value="1.25">125%</option><option value="1.5">150%</option><option value="1.75">175%</option><option value="2">200%</option></select></label></div>
+          <label class="chk"><input type="checkbox" id="winLock"> 🔒 ล็อกตำแหน่งหน้าต่าง (คอร์ด/เพลงคั่นถูกลากหรือขยาย = กลับที่เดิมเอง)</label>
+          <label class="chk"><input type="checkbox" id="cwFollow"> 🎯 ไฮไลต์บรรทัดที่กำลังร้อง + เลื่อนตามเพลง</label>
+          <label class="chk"><input type="checkbox" id="cwScroll"> เลื่อนไปที่คอร์ดทันที (ข้ามเมนู/โฆษณาด้านบน)</label>
+          <label class="chk"><input type="checkbox" id="cwFront"> เปลี่ยนเพลงแล้วดึงหน้าต่างคอร์ดขึ้นมาให้เห็นทันที</label>
+        </div>
+        <label class="chk"><input type="checkbox" id="lyrPre"> 🐱 ให้ AI ฟังเนื้อเพลงก่อนเล่น — เนื้อเพลงขึ้นก่อนร้อง ร้องตามทัน (รอเพิ่มตอนเริ่ม)</label>
+        <label class="chk"><input type="checkbox" id="lyrChords"> แสดงคอร์ดเหนือเนื้อร้อง</label>
+        <label class="chk"><input type="checkbox" id="lyrNext"> แสดงบรรทัดถัดไป</label>
+        <small>สีตัวหนังสือ / สีไล่ตามเพลง</small>
+        <div class="row-mini"><input type="color" id="lyrColor" title="สีตัวหนังสือเนื้อเพลง"><input type="color" id="lyrHi" title="สีที่ไล่ตามเสียงร้อง"><button class="link" id="lyrColorReset">ใช้สีตามธีม</button></div>
+        <small>รูปพื้นหลังเนื้อเพลง (รูปของคุณเอง)</small>
+        <div class="row-mini"><input type="file" id="lyrBgFile" accept="image/*" hidden><button class="link" id="lyrBgPick">เลือกรูป…</button><button class="link" id="lyrBgClear">เอาออก</button><small id="lyrBgInfo"></small></div>
+        <small>ขนาดตัวอักษรเนื้อเพลง <b id="lyrScaleTxt">100%</b></small><input type="range" id="lyrScale" min="60" max="180" step="10" value="100">
+      </div>
+      <div class="opt look"><label>🖐 จัดหน้าจอ</label>
+        <small>จัดหน้าจอ (ป้ายบนวิดีโอ)</small>
+        <div class="chips" id="layoutChips">
+          <button class="chip" id="btnLayoutEdit">✋ ลากย้าย/ยืดหด</button>
+          <button class="chip" data-preset="karaoke">กลางจอ</button><button class="chip" data-preset="bottom">ด้านล่าง</button>
+          <button class="chip" data-preset="top">ด้านบน</button><button class="chip" data-preset="minimal">มินิมอล</button>
+        </div>
+      </div>
+      <div class="opt quotes"><label for="quotesTa">🐱 คำคมของน้องแมว <small>(บรรทัดละ 1 คำคม · สลับทุก 10 วิ ข้างวงกลมคลื่นเพลง)</small></label>
+        <textarea id="quotesTa" rows="5" spellcheck="false"></textarea></div>
+      <div class="opt"><label><input type="checkbox" id="gpuFull"> ใช้การ์ดจอเต็มที่ ไม่พักระหว่างเล่น — แยกล่วงหน้าเร็วสุด (ถ้าภาพกระตุก/จอดำแวบ ให้เอาติ๊กออก)</label></div>
+      <div class="opt"><label><input type="checkbox" id="fullSong"> แยกทั้งเพลงล่วงหน้า (เท่าที่ YouTube โหลดเสียงมาให้) — ลดกระตุกได้มาก</label></div>
+      <div class="opt"><label><input type="checkbox" id="useCache"> บันทึกเสียงที่แยกแล้วลงเครื่อง (ย้อนเพลง/เปิดซ้ำ ไม่ต้องแยกใหม่)</label>
+        <small class="hint" id="cacheInfo"></small>
+        <button id="btnClearCache" class="link" style="align-self:flex-start">ล้างคลังเพลงที่บันทึกไว้</button></div>
+      <div class="opt"><button id="btnSave" class="wide">💾 บันทึกแทรคที่แยกแล้วเป็นไฟล์ WAV</button></div>
+      <div class="opt"><label>จำกัด RAM ของ Chrome <small id="ramNow"></small></label>
+        <select id="ramMax"><option value="900">ไม่เกิน 900 MB (แนะนำเครื่องนี้)</option><option value="800">ไม่เกิน 800 MB</option><option value="1200">ไม่เกิน 1,200 MB</option><option value="0">ไม่จำกัด</option></select>
+        <small class="hint">เกินงบ ระบบลดภาพ/ความละเอียด/พัก AI ให้เอง (ต้องเปิดแอพ Stem Studio หรือเครื่องยนต์ไว้ เพื่ออ่านค่า RAM จริง)</small></div>
+      <div class="opt" data-catx="new"><label>🎛 ชุดตั้งค่าสำเร็จ V4 <small>(กดเดียวปรับหลายอย่าง · ปรับต่อเองได้ทุกอัน)</small></label>
+        <div class="row-mini v4-presets"><button class="chip" data-preset="eco" title="เครื่องหนัก/RAM น้อย: AI เบา · เล่นเลย · ไม่มีวง/การ์ด · วิดีโอ 240p · ไม่เปิดหน้าคอร์ดเอง">🍃 ประหยัด</button><button class="chip" data-preset="bal" title="AI สมดุล · เล่นเลยมีเสียงตลอด · วง/การ์ด · วิดีโอ 360p">⚖ สมดุล</button><button class="chip" data-preset="hq" title="AI ละเอียด · โหลดก่อนค่อยเล่น · วิดีโอ 480p">💎 คุณภาพสูง</button></div>
+        <small class="hint">ทุกชุดเปิด 🛡 ประหยัดอัตโนมัติไว้ (RAM น้อย/ภาพตก ระบบลดภาระเอง)</small></div>
+      <div class="opt" data-catx="new"><label>🎸 วงดนตรีคนก้านเส้นแสง <small>(ขยับตามเสียงกลอง/เบส/ร้อง/กีตาร์ที่แยกแล้ว)</small></label>
+        <label><input type="checkbox" id="bandOn"> โชว์วงดนตรีบนจอ YouTube ตอนเล่น</label>
+        <label><input type="checkbox" id="bandLabels"> ป้ายชื่อใต้แต่ละตัว (ร้อง · กีตาร์ · เบส · กลอง) เรืองแสงตอนโซโล่</label>
+        <div class="row-mini"><select id="bandLight"><option value="party">🌈 ไฟปาร์ตี้หลายสี</option><option value="warm">🔥 ไฟอุ่น ส้ม-ชมพู</option><option value="cool">❄ ไฟเย็น ฟ้า-ม่วง</option><option value="neon">💚 นีออนเขียว-ฟ้า</option><option value="custom">🎨 สีที่เลือกเอง</option></select>
+        <input type="color" id="bandColor" title="สีเส้นแสงของตัวก้าน"></div>
+        <div class="row-mini"><small>ขนาด</small><input type="range" id="bandScale" min="0.6" max="1.6" step="0.1" style="flex:1"><select id="bandPos"><option value="bl">มุมซ้ายล่าง</option><option value="br">มุมขวาล่าง</option><option value="tr">มุมขวาบน</option><option value="bc">กลางล่าง</option></select></div></div>
+      <div class="opt"><label>📁 ไฟล์เพลงคั่น (เก็บในเครื่อง · 6 ช่อง) <small id="interName">(ยังไม่ได้เลือก)</small></label>
+        <input type="file" id="interFile" accept="audio/*,video/*,.mp3,.wav,.m4a,.ogg,.flac,.mp4,.mov,.webm" hidden>
+        <small class="hint">🎬 คลิป TikTok: ในแอป/เว็บ TikTok กด แชร์ → บันทึกวิดีโอ (ถ้าเจ้าของคลิปเปิดให้บันทึก) แล้วลากไฟล์มาวางช่อง 🔗 หน้าแรก — เก็บไว้ในเครื่อง เปิดได้ทันทีไม่ต้องรอเน็ต เสียงเต็มคุณภาพ (ไม่ตัดเสียงร้อง)</small>
+        <small class="hint" id="folderInfo">📂 โฟลเดอร์เพลงคั่น: กำลังอ่าน…</small>
+        <div class="chips" id="interSlots"></div>
+        <div class="row-mini"><button id="btnInter" class="link">เลือกไฟล์เพลง…</button><button id="btnInterNext" class="link" title="สลับไปเพลงคั่นช่องถัดไป (ใช้ได้ทั้งตอนรอโหลดและตอนโฆษณา)">⏭ ช่องถัดไป</button><button id="btnInterTest" class="link">ลองฟัง</button><button id="btnInterClear" class="link">เอาออก</button></div>
+        <label><input type="checkbox" id="interPause"> หยุดวิดีโอรอระหว่างเพลงคั่น (ไม่ติ๊ก = วิดีโอเล่นต่อแบบปิดเสียง)</label>
+        <label><input type="checkbox" id="interBuiltin"> ยังไม่ได้เพิ่มไฟล์ → ใช้เพลงคั่นในตัว (ดนตรีเบาๆ ที่ระบบแต่งเอง)</label>
+        <label><input type="checkbox" id="interFilter"> ตัดเสียงร้องและเบสออกให้ (ถ้าไฟล์เป็นดนตรีล้วนอยู่แล้ว เอาติ๊กออก)</label>
+        <small class="hint">ตอนกดเปิด/เปลี่ยนเพลง ถ้า AI ยังไม่พร้อม: เล่นเพลงนี้คั่น · พร้อมแล้วเฟดออกเอง</small>
+      </div>
+      <div class="opt" data-catx="inter"><label>🔗 ลิงก์เพลงคั่น (TikTok) <small>(เล่นตอนระบบรอเตรียมเพลง/โฆษณา · เรียงลำดับได้)</small></label>
+        <label><input type="checkbox" id="ytInter"> ▶ ใช้ลิงก์ YouTube ในรายการเพลงคั่นด้วย (เปิดหน้าต่าง YouTube อีกอัน · กินเครื่องมากกว่า · ปิดไว้ = เล่นแต่ TikTok)</label>
+        <label><input type="checkbox" id="ttOn"> เปิดใช้เพลงคั่นจากลิงก์ (YouTube / TikTok)</label>
+        <div class="tt-add"><input id="ttAdd" placeholder="วางลิงก์ YouTube หรือ TikTok ตรงนี้"><input id="ttName" placeholder="ชื่อ (ไม่ใส่ก็ได้)"><button id="ttAddBtn" class="link">➕ เพิ่ม</button></div>
+        <div id="ttList" class="tt-list"></div>
+        <div class="row-mini"><select id="ttOrder"><option value="seq">▶ เล่นตามลำดับ</option><option value="rand">🔀 สุ่ม</option></select></div>
+        <div class="tt-next" id="ttNext"></div>
+        <small class="hint" id="ttInfo">กดวงกลมหน้าแถว = เลือกเพลงที่จะเล่นถัดไป · RAM ว่างน้อยกว่า 250 MB ใช้เพลงคั่นในตัวแทน (กันแลค)</small></div>
+      <div class="opt" data-catx="notes"><label>📒 สมุดลิงก์เพลง <small>(เก็บลิงก์ YouTube/TikTok + โน้ต + #แท็ก · จัดลำดับได้)</small></label>
+        <div class="nb-add"><input id="nbUrl" placeholder="วางลิงก์ YouTube / TikTok"><input id="nbNote" placeholder="โน้ต / #แท็ก"><button id="nbAddBtn" class="link">➕ เก็บ</button></div>
+        <div class="row-mini nb-tools"><button id="nbAddCur" class="link">➕ เพลงที่กำลังเล่น</button><select id="nbSort"><option value="custom">↕ ลำดับที่จัดเอง</option><option value="name">ก–ฮ ตามชื่อ</option><option value="new">เพิ่มล่าสุด</option><option value="plays">เปิดบ่อย</option></select><input id="nbFind" placeholder="🔎 ค้นหา/แท็ก"></div>
+        <div id="nbList" class="nb-list"></div>
+        <small class="hint">▶ = ลิงก์ YouTube เปิดเป็นเพลงหลัก · ลิงก์ TikTok เปิดเป็นเพลงคั่น · 🎵 = ใส่รายการเพลงคั่น · ▲▼ = จัดลำดับ · แก้ชื่อ/โน้ตในช่องได้เลย</small></div>
+      <div class="opt" data-catx="notes"><label>✅ เพลงที่แยกไว้แล้ว <small id="sepCount">(เปิดได้ทันที ไม่ต้องรอ)</small></label>
+        <div class="row-mini nb-tools"><select id="sepSort"><option value="new">เปิดล่าสุด</option><option value="name">ก–ฮ ตามชื่อ</option><option value="done">แยกครบก่อน</option><option value="artist">🎤 แบ่งตามศิลปิน</option></select><input id="sepFind" placeholder="🔎 ค้นหาเพลง"><button id="sepRefresh" class="link" title="อ่านคลังใหม่">↻</button></div>
+        <div id="sepList" class="nb-list"></div>
+        <div class="row-mini"><button id="sepCopyAll" class="link">📋 คัดลอกลิงก์ทั้งหมด</button><button id="sepSave" class="link">💾 บันทึกรายการเป็นไฟล์</button></div>
+        <small class="hint">● เขียว = แยกครบทั้งเพลง · ◐ เหลือง = แยกบางส่วน · ▶ เปิดเลย · 📒 เก็บลงสมุดลิงก์ · 📋 คัดลอกลิงก์ · 🗑 ลบออกจากคลัง (กด 2 ครั้ง)</small></div>
+      <div class="opt" data-catx="notes"><label>📝 โน้ตบั๊ก <small>(ระบบจดปัญหาเองทุกครั้ง + คุณพิมพ์เพิ่มได้)</small></label>
+        <div class="row-mini"><textarea id="bugNoteTx" rows="2" placeholder="พิมพ์ปัญหาที่เจอ เช่น ซับช้ากว่าเสียง 2 วิ ท่อนฮุก (ระบบแนบเพลง/วินาที/สภาพเครื่องให้เอง · Ctrl+Enter = บันทึก)"></textarea></div>
+        <div class="row-mini"><button id="bugNoteSave" class="chip">💾 บันทึกโน้ต</button><button id="bugNoteOpen" class="link">📖 เปิดโน้ตทั้งหมด</button><button id="bugNoteSend" class="chip" title="รวมโน้ต + บั๊กที่ระบบเจอ + ผลรายเพลง + สถานะตอนนี้ ส่งให้ Claude อ่านแล้วแก้ตรงจุด">📤 ส่งข้อมูลให้ Claude</button> <button id="bugCopySum" class="link" title="ระบบสรุปให้ กดแล้วไปวางในแชทกับ Claude">📋 คัดลอกสรุป</button></div>
+        <small id="sentLine" class="hint sent-line"></small>
+        <div id="bugTop" class="nb-list"></div>
+        <small id="todayBox" class="hint today-box"></small>
+      </div>
+      <div class="opt" data-catx="notes"><label>📥 คิวเตรียมเพลงล่วงหน้า <small id="prepInfo"></small></label>
+        <small class="hint">ใส่เพลงที่อยากฟังไว้ แล้วกดเริ่มตอนไม่ได้ใช้เครื่อง (เช่น ก่อนนอน) — ระบบจะแยกเสียง + จับจังหวะร้อง + ให้ AI ฟังเนื้อร้องทั้งเพลง แล้วบันทึกไว้ · ตอนฟังจริงเปิดได้ทันที ไม่ต้องรัน AI ซับตรงตามที่ AI ฟังไว้</small>
+        <div class="row-mini"><textarea id="prepPaste" rows="2" placeholder="วางลิงก์ YouTube (หลายลิงก์ได้ เว้นวรรค/ขึ้นบรรทัดใหม่)"></textarea></div>
+        <div class="row-mini"><button id="prepAdd" class="link">➕ ใส่คิว</button><button id="prepAddCur" class="link">➕ เพลงที่กำลังเล่น</button><button id="prepAddNb" class="link">➕ ทุกเพลงในสมุดลิงก์</button></div>
+        <div class="row-mini"><label class="chk"><input type="checkbox" id="prepMute"> 🔇 เงียบระหว่างเตรียม</label><button id="prepGo" class="chip">▶ เริ่มเตรียมตอนนี้</button><button id="prepClear" class="link">🗑 ล้างที่เสร็จแล้ว</button></div>
+        <div id="prepArt" class="prep-artbar"></div>
+        <div id="prepList" class="nb-list"></div>
+      </div>
+      <div class="opt" data-catx="new"><label>🎚 โทนแยกแทรค <small>(เบส/แหลมของแต่ละแทรคแยกกัน · 0 = เสียงเดิม)</small></label>
+        <div class="row-mini"><select id="toneStem"><option value="3">🎤 เสียงร้อง</option><option value="0">🥁 กลอง</option><option value="1">🎸 เบส</option><option value="4">🎸 กีตาร์</option><option value="5">🎹 เปียโน</option><option value="2">🎶 อื่นๆ</option></select><button id="toneReset" class="link">คืนค่า 0 ทุกแทรค</button></div>
+        <div class="row-mini"><small>เบส</small><input type="range" id="toneLo" min="-12" max="12" step="1" style="flex:1"><small id="toneLoV">0 dB</small></div>
+        <div class="row-mini"><small>แหลม</small><input type="range" id="toneHi" min="-12" max="12" step="1" style="flex:1"><small id="toneHiV">0 dB</small></div>
+        <small class="hint">ตัวอย่าง: เสียงร้องแหลม +3 = ร้องชัดขึ้น · กลองเบส +4 = กระเดื่องหนักขึ้น · เปียโนแหลม -3 = นุ่มลง</small></div>
+      <div class="opt" data-catx="new"><label>🔊 ระบบเสียงอัจฉริยะ</label>
+        <label><input type="checkbox" id="autoSaver"> 🛡 ประหยัดอัตโนมัติ: RAM เหลือน้อย/ภาพตก → พัก AI · ลดความคมชัดวิดีโอชั่วคราว · ไม่โหลด AI ฟังเนื้อเพลง · พักวง/การ์ดชั่วคราว (กันจอค้าง/ดับ)</label>
+        <label><input type="checkbox" id="agcOn"> ปรับดัง-เบาอัตโนมัติ (ทุกเพลงดังเท่ากัน ไม่กระชาก ไม่เบาหาย)</label>
+        <div class="row-mini"><small>🎵 โทนเสียง</small><select id="softAmt"><option value="0">ตรงต้นฉบับ</option><option value="1">นุ่มหู (แนะนำ · ลดเสียงซ่าจากการแยก)</option><option value="2">นุ่มมาก (ฟังยาวไม่ล้า)</option></select></div>
+        <label><input type="checkbox" id="hlOn"> ✨ ไฮไลต์อัตโนมัติ: ท่อนโซโล่ ดันกีตาร์/กลอง/เปียโนขึ้นให้เด่น (6 แทรค)</label>
+        <div class="row-mini"><small>ความเด่น</small><select id="hlAmt"><option value="2">นิดๆ (+2 dB)</option><option value="3">พอดี (+3 dB)</option><option value="5">เด่นมาก (+5 dB)</option></select></div>
+        <div class="row-mini"><small>🧱 เพดานเสียง (กันเสียงแตก)</small><select id="limCeil"><option value="-0.5">-0.5 dB (ดังสุด)</option><option value="-1.5">-1.5 dB (ค่าเริ่มต้น)</option><option value="-3">-3 dB (นุ่ม)</option><option value="-6">-6 dB (ปลอดภัยมาก)</option></select></div>
+        <div class="row-mini"><small>ความดังที่ต้องการ</small><select id="agcTarget"><option value="-20">เบาสบายหู</option><option value="-16">พอดี (แนะนำ)</option><option value="-13">ดังสะใจ</option></select></div></div>
+      <div class="opt" data-catx="new"><label>🌐 ซับแปล</label>
+        <label><input type="checkbox" id="transOn"> โชว์คำแปลใต้เนื้อร้อง (เพลงต่างประเทศ · ใช้คำแปลอัตโนมัติของ YouTube)</label>
+        <label><input type="checkbox" id="trNet"> 🌐 ไม่มีซับ YouTube → แปลด้วยบริการออนไลน์ฟรี (MyMemory · วันละ ~5,000 ตัวอักษร · เก็บคำแปลไว้ในเครื่อง)</label>
+        <div class="row-mini"><small>แปลเป็น</small><select id="transLang"><option value="th">ไทย</option><option value="en">English</option><option value="ja">日本語</option><option value="ko">한국어</option><option value="zh-Hans">中文</option></select></div></div>
+      <div class="opt" data-catx="new"><label>⚙ ตัวช่วยอื่นๆ</label>
+        <label><input type="checkbox" id="adSkipOn"> ⏭ ข้ามโฆษณาอัตโนมัติ (กดปุ่ม "ข้าม" ให้ · ข้ามไม่ได้ = ปิดเสียงรอจนจบ ไม่เร่งความเร็ว)</label>
+        <label><input type="checkbox" id="cardOn"> 🎧 การ์ดเครื่องเล่นเรืองแสงใต้วงดนตรี (ชื่อเพลง · คลื่นเสียง · เวลา)</label></div>
+      <div class="opt"><label>ธีมสี</label><div class="chips" id="themeChips"></div></div>
+      <div class="opt look" id="imgTheme"><label>🖼 ธีมรูปของคุณ</label>
+        <div class="row-mini"><input type="file" id="thImgFile" accept="image/*" hidden><button class="link" id="thImgPick">เลือกรูป…</button><button class="link" id="thImgPaste" title="วางรูปที่คัดลอกไว้ (Ctrl+V ในแผงก็ได้)">📋 วางรูป</button><button class="link" id="thImgClear">เอาออก</button><small id="thImgInfo"></small></div>
+        <div class="th-prev" id="thPrev" title="ตัวอย่าง — ลากรูปมาวางตรงนี้ได้"><span>ลากรูปมาวาง</span></div>
+        <small>✏ แต่งรูป</small>
+        <div class="th-edit">
+          <label>มืดลง <b id="thDarkTxt"></b><input type="range" id="thDark" min="0" max="90" step="5"></label>
+          <label>เบลอ <b id="thBlurTxt"></b><input type="range" id="thBlur" min="0" max="20" step="1"></label>
+          <label>ความสว่าง <b id="thBrightTxt"></b><input type="range" id="thBright" min="50" max="150" step="5"></label>
+          <label>สีสด <b id="thSatTxt"></b><input type="range" id="thSat" min="0" max="200" step="10"></label>
+          <label>ซูม <b id="thZoomTxt"></b><input type="range" id="thZoom" min="100" max="250" step="10"></label>
+          <label>ตำแหน่ง <select id="thPos"><option value="center">กลาง</option><option value="top">บน</option><option value="bottom">ล่าง</option><option value="left">ซ้าย</option><option value="right">ขวา</option></select></label>
+        </div>
+        <label class="chk"><input type="checkbox" id="thAccent"> 🎨 ใช้สีหลักจากรูป (ปุ่ม/แถบเป็นสีเดียวกับรูป)</label>
+        <label class="chk"><input type="checkbox" id="thToLyr"> 🎤 ใช้รูปนี้เป็นพื้นหลังเนื้อเพลงบน YouTube ด้วย</label>
+        <button class="link" id="thReset">คืนค่าแต่งรูปเริ่มต้น</button>
+      </div>
+      <p class="fine">แยกเสียงในเครื่องนี้ทั้งหมด ไม่ส่งเสียงออกไปที่ไหน · โมเดล HTDemucs (Meta AI, MIT)</p>
+    </details>
+    </div>
+  </main>
+  <section id="setView" class="setv" hidden>
+    <div class="st-head"><b>⚙ ตั้งค่า</b><button id="setClose" class="icon" title="ปิดหน้าตั้งค่า">✕</button></div>
+    <div class="set-body" id="setBody"></div>
+  </section>
+  <section id="lyrEditView" class="setv" hidden>
+    <div class="st-head"><b>✏️ แก้ซับ · <span id="leTitle"></span></b><button id="leClose" class="icon" title="ปิด">✕</button></div>
+    <div class="le-body">
+      <small class="hint">เร็วสุด: เปิดเพลงฟัง เห็นบรรทัดไหนคลาด กด <b>👆 ตรงนี้</b> (หรือ Space) ตอนนักร้องเริ่มร้องบรรทัดที่ไฮไลต์ — ระบบเลื่อนบรรทัดที่เหลือให้ตรงจังหวะร้องเอง ส่วนใหญ่ 1–3 ครั้งพอ · แก้คำได้ในช่อง · ▶ = เล่นตรงนั้น · −/+ = ขยับ 0.2 วิ</small>
+      <div class="row-mini le-tools"><button id="leTap" class="chip le-big">👆 ตรงนี้ (Space)</button><button id="leUndo" class="link">↩ ย้อน</button><button id="leAdd" class="link">➕ เพิ่มบรรทัด</button><button id="leReset" class="link">↺ ใช้ของระบบ</button></div>
+      <div id="leList" class="le-list"></div>
+      <div class="row-mini le-foot"><button id="leSave" class="chip le-save">💾 บันทึก + โน้ตสรุป</button><span id="leInfo" class="hint"></span></div>
+    </div>
+  </section>
+  <section id="sheetView" class="sheetv" hidden>
+    <div class="sh-head">
+      <b>📜 แผ่นคอร์ด</b><button id="shClose" class="icon" title="ปิดแผ่นคอร์ด">✕</button>
+      <div class="sh-row">
+        <span class="sh-grp" title="เปลี่ยนคีย์เพลงจริง (เสียง + คอร์ด)"><button class="sh-rnd" id="shKeyDn">−</button><span class="sh-key" id="shKey">คีย์ 0</span><button class="sh-rnd" id="shKeyUp">+</button></span>
+        <span class="sh-grp" title="คาโป้: เปลี่ยนเฉพาะชื่อคอร์ดที่โชว์ (เสียงเท่าเดิม) — หนีบคาโป้แล้วจับคอร์ดง่ายขึ้น"><button class="chip" id="shCapoDn">−</button><span id="shCapo">คาโป้ 0</span><button class="chip" id="shCapoUp">+</button></span>
+        <button class="chip" id="shReset">รีเซ็ต</button>
+      </div>
+      <div class="sh-row">
+        <button class="chip" data-v="h" id="shViewH">▦ แนวนอน</button><button class="chip" data-v="v" id="shViewV">▤ แนวตั้ง</button>
+        <span class="sh-grp"><button class="chip" id="shFontDn">A−</button><button class="chip" id="shFontUp">A+</button></span>
+      </div>
+      <div class="sh-row sh-web">
+        <button class="chip" id="shWeb" title="ค้นชื่อเพลงนี้ใน dochord.com แล้วเปิดหน้าคอร์ดในหน้าต่างเล็กชิดขวาจอ">🔎 หาคอร์ดในเว็บ</button>
+        <label class="chk"><input type="checkbox" id="shWebAuto"> 🔎 หาคอร์ดอัตโนมัติ</label>
+      </div>
+      <div class="sh-match" id="shMatch" hidden></div>
+      <div class="sh-row sh-img">
+        <button class="chip" id="shImgPaste" title="แคปหน้าคอร์ดด้วย Win+Shift+S แล้วคลิกที่แผงนี้ กด Ctrl+V (หรือลากไฟล์รูปมาวาง)">📋 วางรูปคอร์ด</button>
+        <label class="chk"><input type="checkbox" id="shImgShow"> โชว์บนวิดีโอ</label>
+        <button class="chip" id="shImgOcr" title="ให้ระบบอ่านตัวหนังสือในรูป แล้วทำเป็นแผ่นคอร์ดของเรา (เปลี่ยนคีย์ได้) — อ่านในเครื่อง ไม่ส่งรูปออกไปไหน">🔤 อ่านรูปเป็นแผ่นคอร์ด</button>
+        <button class="chip" id="shImgDel">ลบรูป</button>
+        <input type="file" id="shLyrFile" accept=".lrc,.srt,.txt,text/plain" hidden>
+        <button class="chip" id="shLyrImport" title="นำเข้าเนื้อเพลง LRC / SRT (มีเวลาในไฟล์ = ตรงทันที) หรือ TXT (ระบบจับเวลาจากเสียงให้) · หรือคัดลอกเนื้อเพลงแล้วกด Ctrl+V ที่หน้านี้">📄 นำเข้า LRC/SRT/TXT</button>
+        <small id="shImgInfo"></small>
+      </div>
+      <div class="sh-row">
+        <label class="chk"><input type="checkbox" id="shChords"> คอร์ด</label>
+        <label class="chk"><input type="checkbox" id="shFollow"> เลื่อนตามเพลง</label>
+        <label class="chk"><input type="checkbox" id="shCompact"> กะทัดรัด</label>
+      </div>
+    </div>
+    <div class="sh-body" id="shBody"></div>
+  </section>
+  <section id="fxView" class="fxv" hidden>
+    <div class="st-head"><b>🎚 ปรับเสียงละเอียด</b><label class="fx-sw" title="ปิด = ฟังเสียงเดิม (เทียบก่อน/หลัง)"><input type="checkbox" id="fxOn"> เปิด</label><button id="fxClose" class="icon" title="ปิดหน้าปรับเสียง">✕</button></div>
+    <div class="fx-body">
+      <div class="fx-now"><span id="fxNowIcon">⚪</span><b id="fxNowName">ปกติ</b><small id="fxNowCat"></small></div>
+      <div class="fx-graph"><canvas id="fxCanvas" height="170"></canvas><div class="fx-hint">ลากบนกราฟเพื่อปรับแต่ละย่าน (±12 dB) · ดับเบิลคลิก = กลับ 0</div></div>
+      <div class="fx-row">
+        <div class="fx-knobs" id="fxKnobs"></div>
+        <div class="fx-side">
+          <button class="chip" id="fxFlat">↺ เรียบ 0 ทั้งหมด</button>
+          <button class="chip" id="fxSoft">☁ นุ่มลง</button>
+          <button class="chip" id="fxMore">⬆ เพิ่มความแรง</button>
+          <button class="chip" id="fxLess">⬇ ลดความแรง</button>
+          <label class="chk"><input type="checkbox" id="fxLink"> ชุดเสียงปรับระดับ 6 แทรคด้วย</label>
+        </div>
+      </div>
+      <div class="fx-save"><input id="fxMineName" placeholder="ตั้งชื่อชุดเสียงของคุณ…" maxlength="40"><button class="chip" id="fxMineSave">💾 บันทึกเป็นชุดของฉัน</button><button class="chip" id="fxMineDel" hidden>🗑 ลบชุดนี้</button></div>
+      <div class="fx-search"><input id="fxQ" placeholder="🔎 ค้นหาชุดเสียง เช่น รถแห่ หมอลำ เบส ในรถ…"></div>
+      <div class="st-filter" id="fxCats"></div>
+      <div class="fx-grid" id="fxGrid"></div>
+    </div>
+  </section>
+  <section id="statsView" class="statv" hidden>
+    <div class="st-head"><b>📊 สถิติการแยกเสียง</b><span class="st-sort" id="stSort"><button class="chip on" data-k="speed">เร็ว→ช้า</button><button class="chip" data-k="at">ล่าสุด</button><button class="chip" data-k="title">ชื่อ</button></span><button id="stClose" class="icon" title="ปิดหน้าสถิติ">✕</button></div>
+    <div class="st-body" id="stBody"></div>
+  </section>
+  <div class="grip" id="grip" title="ลากเพื่อยืด/หดแผง"></div>
+</div>
+<!-- ที่จับยืดหด 8 ทิศ: อยู่นอก #app เพื่อไม่ให้การย่อ-ขยาย (zoom) ของเนื้อหาทำให้ตำแหน่งเพี้ยน -->
+<div class="rz rz-n" data-e="n"></div><div class="rz rz-s" data-e="s"></div><div class="rz rz-e" data-e="e"></div><div class="rz rz-w" data-e="w"></div>
+<div class="rz rz-nw" data-e="nw"></div><div class="rz rz-ne" data-e="ne"></div><div class="rz rz-sw" data-e="sw"></div>
+<script>
+// รุ่น iPad YouTube: ไม่มี API ของส่วนเสริม — คำสั่งที่ต้องใช้ API นั้นจะล้มแล้วไปใช้ทางสำรองของแผงเอง
+(() => { const no = () => Promise.reject(new Error('iPad: ไม่มี API ส่วนเสริม'))
+  window.chrome = { tabs: { create: no, update: no }, windows: { getAll: no, create: no, get: no, update: no, remove: no, getCurrent: no, onRemoved: { addListener() {} } }, scripting: { executeScript: no }, runtime: {} } })()
+</script>
+<script type="module" src="panel.js"></script>
+</body>
+</html>
+
