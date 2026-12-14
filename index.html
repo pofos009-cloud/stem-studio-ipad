@@ -1,0 +1,165 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Stem Studio">
+<meta name="theme-color" content="#0b1220">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/180.png">
+<title>Stem Studio · แยกเสียงเพลง</title>
+<link rel="icon" href="icons/32.png">
+<link rel="stylesheet" href="panel.css">
+<link rel="stylesheet" href="app.css">
+<link rel="stylesheet" href="ipad.css">
+</head>
+<body>
+<div id="app">
+  <header class="top">
+    <div class="brand"><span class="logo">🎚</span><b>Stem Studio</b><small>แยกเสียงเพลงในเครื่อง</small></div>
+    <div class="engine-chip" id="engineChip" title="ตัวประมวลผล">กำลังเชื่อมต่อ…</div>
+  </header>
+
+  <div class="install-tip" id="installTip" hidden>📲 ติดตั้งเป็นแอป: แตะปุ่ม <b>แชร์</b> ⬆ ของ Safari → <b>เพิ่มไปยังหน้าจอโฮม</b> <button id="installClose">ปิด</button></div>
+  <div class="layout">
+    <!-- ซ้าย: เพลง + เล่น -->
+    <section class="left">
+      <div id="drop" class="drop">
+        <div class="drop-ico">🎵</div>
+        <b>เลือกเพลงจากแอปไฟล์ / iCloud</b>
+        <small>MP3 · WAV · M4A · AAC · FLAC — แยกเสียงด้วย AI ในเครื่อง iPad (ไม่ส่งเสียงออกนอกเครื่อง)</small>
+        <button id="btnOpen" class="wide primary">📂 เลือกไฟล์เพลง</button>
+        <input type="file" id="file" accept="audio/*,.mp3,.wav,.m4a,.flac,.ogg,.aac" hidden>
+        <div class="or">หรือ</div>
+        <div class="link-row">
+          <input type="url" id="link" placeholder="วางลิงก์ไฟล์เพลงตรง (.mp3 .wav)">
+          <button id="btnLink" class="sq wide-sq">เปิด</button>
+        </div>
+        <small class="hint" id="linkMsg"></small>
+      </div>
+
+      <div id="song" class="card song" hidden>
+        <div class="song-title"><span class="disc" id="disc">💿</span><b id="songTitle">–</b></div>
+        <div id="prep" class="prep" hidden>
+          <div class="prep-top"><b id="prepTitle">⏳ กำลังแยกเสียงทั้งเพลง</b><span id="prepPct">0%</span></div>
+          <div class="bar big"><div id="prepBar"></div></div>
+          <div class="prep-sub"><span id="prepEta">กำลังเริ่ม…</span></div>
+        </div>
+        <div class="seek" id="seek" title="คลิกเพื่อเลื่อนเพลง">
+          <div class="seek-done" id="seekDone"></div>
+          <div class="seek-pos" id="seekPos"></div>
+        </div>
+        <div class="time"><span id="tNow">0:00</span><span id="tState"></span><span id="tDur">0:00</span></div>
+        <div class="transport">
+          <button id="btnBack" class="sq" title="ย้อน 10 วิ">⏪</button>
+          <button id="btnPlay" class="play" title="เล่น/หยุด (Space)">▶</button>
+          <button id="btnFwd" class="sq" title="ข้าม 10 วิ">⏩</button>
+          <button id="btnNext" class="sq" title="เพลงถัดไปในคิว">⏭</button>
+        </div>
+        <div class="row-btns">
+          <button id="btnSaveMix" class="wide">💾 บันทึกตามที่ปรับ (WAV)</button>
+          <button id="btnSaveVoc" class="wide">🎤 บันทึกเฉพาะเสียงร้อง</button>
+        </div>
+      </div>
+
+      <section class="card" id="queueBox">
+        <div class="q-head"><b>🎶 คิวเพลงถัดไป</b><small id="queueCount"></small>
+          <button id="btnQueue" class="link">➕ เพิ่มเพลงเข้าคิว</button>
+          <input type="file" id="qfile" accept="audio/*,.mp3,.wav,.m4a,.flac,.ogg,.aac" multiple hidden></div>
+        <div id="queue" class="queue"></div>
+        <label class="q-auto"><input type="checkbox" id="autoNext"> จบเพลงแล้วเล่นเพลงถัดไปต่อเอง</label>
+      </section>
+
+      <section class="card chords big-chords" id="chordCard" hidden>
+        <div class="chord-now"><small>คอร์ดตอนนี้</small><b id="chordNow">–</b></div>
+        <div class="chord-next"><small>ถัดไป <span id="chordIn"></span></small><b id="chordNext">–</b></div>
+      </section>
+
+      <details class="card" id="libBox" open>
+        <summary><span>📚 คลังเพลงที่แยกแล้ว</span><small id="libCount"></small></summary>
+        <div id="lib" class="lib"></div>
+      </details>
+    </section>
+
+    <!-- ขวา: ปรับเสียง -->
+    <section class="right">
+      <div class="tabs" role="tablist">
+        <button class="tab" data-mode="karaoke">คาราโอเกะ</button>
+        <button class="tab" data-mode="stems">แยก 6 แทรค</button>
+      </div>
+      <section id="paneKaraoke">
+        <div class="chips" id="karaokePresets">
+          <button class="chip" data-k="none">ไม่มีเสียงร้อง</button>
+          <button class="chip" data-k="guide">ร้องนำเบาๆ</button>
+          <button class="chip" data-k="orig">ต้นฉบับ</button>
+        </div>
+        <div class="row"><span class="sw" style="--c:#f472b6"></span><label>เสียงร้อง</label><input type="range" id="kVocals" min="0" max="150" step="1"><output id="kVocalsOut"></output></div>
+        <div class="row"><span class="sw" style="--c:#2dd4bf"></span><label>ดนตรี</label><input type="range" id="kMusic" min="0" max="150" step="1"><output id="kMusicOut"></output></div>
+      </section>
+      <section id="paneStems" hidden>
+        <div class="notice">โหมด 6 แทรคใช้โมเดลตัวใหญ่ เปลี่ยนแล้วจะแยกเพลงนี้ใหม่ (เครื่องยนต์เสริม ~1.7× เวลาจริง)</div>
+        <div id="stemRows"></div>
+      </section>
+
+      <section class="card">
+        <div class="keyrow">
+          <span class="lbl">คีย์</span>
+          <button id="keyDown" class="sq">−</button>
+          <div class="keyval"><b id="keyVal">0</b><small id="keyHint">คีย์เดิม</small></div>
+          <button id="keyUp" class="sq">+</button>
+          <button id="keyReset" class="link">รีเซ็ต</button>
+        </div>
+        <div class="row fine-key"><span></span><label>🔊 เสียงรวม</label><input type="range" id="volume" min="0" max="100" step="1"><output id="volumeOut"></output></div>
+        <div class="row fine-key"><span></span><label>ละเอียด</label><input type="range" id="cents" min="-100" max="100" step="1"><output id="centsOut"></output></div>
+      </section>
+
+      <details class="card dj" id="djBox" open>
+        <summary><span>🎧 ดีเจ</span><small id="djState">ปิดอยู่</small></summary>
+        <label class="q-auto"><input type="checkbox" id="djOn"> ต่อเพลงแบบดีเจ — ผสมเข้าเพลงถัดไปในคิวให้ตรงจังหวะ</label>
+        <div class="dj-decks">
+          <div class="deck"><small>เด็ค A · เล่นอยู่</small><b id="djA">–</b><span id="djAbpm">–</span></div>
+          <div class="deck"><small>เด็ค B · ถัดไป</small><b id="djB">–</b><span id="djBbpm">–</span></div>
+        </div>
+        <div class="dj-fader"><span>A</span><div class="dj-track"><i id="djFader"></i></div><span>B</span></div>
+        <div class="opt"><label>แบบการต่อเพลง</label>
+          <div class="seg seg3" id="djStyle"><button data-v="fade">ค่อยๆ ผสม</button><button data-v="bass">สลับเบส</button><button data-v="acapella">เสียงร้องลอย</button></div></div>
+        <div class="opt"><label>ความยาวช่วงผสม</label>
+          <div class="seg seg3" id="djBeats"><button data-v="8">8 จังหวะ</button><button data-v="16">16 จังหวะ</button><button data-v="32">32 จังหวะ</button></div></div>
+        <button id="btnMixNow" class="wide">🎚 ผสมไปเพลงถัดไปเดี๋ยวนี้</button>
+      </details>
+
+      <details class="card" open>
+        <summary><span>🎛 แต่งเสียง (EQ)</span><small id="eqName">ปกติ</small></summary>
+        <div class="chips" id="eqPresets"></div>
+        <div class="eq" id="eqBands"></div>
+      </details>
+
+      <details class="card">
+        <summary><span>⚙ ตั้งค่า</span></summary>
+        <div class="opt"><label>ความละเอียดการแยกเสียง</label>
+          <div class="seg seg4" id="qualitySeg"><button data-v="light">เบา</button><button data-v="balanced">สมดุล</button><button data-v="fine">ละเอียด</button><button data-v="max">สูงสุด</button></div>
+          <small class="hint" id="qualityHint"></small></div>
+        <div class="opt"><label><input type="checkbox" id="autoPlay"> แยกพร้อมแล้วเล่นเอง</label></div>
+        <p class="fine">แยกเสียงในเครื่องนี้ทั้งหมด ไม่ส่งเสียงออกไปไหน · โมเดล Kim_Vocal_2 (MDX-Net) และ HTDemucs (Meta AI, MIT)</p>
+      </details>
+      <p class="fine" id="diag"></p>
+    </section>
+  </div>
+</div>
+<script type="module" src="app.js"></script>
+<script>
+  // ตัวเก็บแอป+โมเดลไว้ในเครื่อง (ใช้ออฟไลน์ได้หลังโหลดครั้งแรก)
+  if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {})
+  // แนะนำให้ติดตั้งเป็นแอป (เฉพาะเปิดใน Safari ยังไม่ได้ติดตั้ง)
+  const standalone = navigator.standalone || matchMedia('(display-mode: standalone)').matches
+  if (!standalone && !localStorage.getItem('ipad-tip-off')) document.getElementById('installTip').hidden = false
+  document.getElementById('installClose').onclick = () => { localStorage.setItem('ipad-tip-off', '1'); document.getElementById('installTip').hidden = true }
+  // ขอให้ Safari เก็บโมเดลไว้ถาวร (ไม่ลบเองเมื่อพื้นที่เหลือน้อย)
+  if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {})
+</script>
+</body>
+</html>
+

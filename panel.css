@@ -1,0 +1,660 @@
+:root {
+  --bg: #0b1220;
+  --bg2: #111b2e;
+  --line: #1e2b44;
+  --text: #e8eef9;
+  --mute: #8c9ab3;
+  --teal: #2dd4bf;
+  --line2: #24324d;
+  --acc55: #2dd4bf55;
+  --acc22: #2dd4bf22;
+  --acc14: #2dd4bf14;
+  --accDeep: #0f3b3a;
+  --accDeep2: #13213d;
+  --amber: #fbbf24;
+  --rose: #fb7185;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; background: transparent; }
+body { font: 13px/1.4 "Sarabun", "Noto Sans Thai", "Leelawadee UI", system-ui, sans-serif; color: var(--text); }
+button, select, input { font: inherit; color: var(--text); }
+button { cursor: pointer; }
+#app { background: var(--bg); border: 1px solid var(--line); border-radius: 16px; overflow: hidden; height: 100vh; display: flex; flex-direction: column; }
+.top { display: flex; align-items: center; justify-content: space-between; padding: 10px 12px; background: linear-gradient(90deg, var(--accDeep), var(--accDeep2)); border-bottom: 1px solid var(--line); -webkit-user-select: none; user-select: none; }
+.brand { display: flex; align-items: baseline; gap: 6px; }
+.brand .logo { font-size: 16px; }
+.brand b { font-size: 15px; }
+.brand small { color: var(--mute); font-size: 11px; }
+.icon { background: transparent; border: 0; color: var(--mute); width: 28px; height: 28px; border-radius: 8px; }
+.icon:hover { background: #ffffff14; color: var(--text); }
+main { overflow-y: auto; padding: 10px 12px 14px; display: flex; flex-direction: column; gap: 10px; }
+main::-webkit-scrollbar { width: 6px; }
+main::-webkit-scrollbar-thumb { background: var(--line2); border-radius: 3px; }
+
+.power { display: flex; align-items: center; gap: 12px; width: 100%; padding: 12px; border-radius: 14px; border: 1px solid var(--acc55); background: linear-gradient(135deg, var(--accDeep), var(--accDeep2)); text-align: left; color: var(--text); }
+.power:hover { border-color: var(--teal); }
+.power-ico { width: 40px; height: 40px; border-radius: 12px; display: grid; place-items: center; font-size: 20px; background: var(--acc22); color: var(--teal); flex: none; }
+.power-txt { display: flex; flex-direction: column; }
+.power-txt small { color: var(--mute); }
+.power.on { background: linear-gradient(135deg, #0d4f45, #173a5a); border-color: var(--teal); }
+.power.on .power-ico { background: var(--teal); color: #052b28; }
+.power.busy .power-ico { animation: spin 1.2s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+
+.notice { padding: 8px 10px; border-radius: 10px; background: #3a2a0a; border: 1px solid #7a5a12; color: #fde68a; font-size: 12px; }
+.notice.err { background: #3b0f17; border-color: #7f1d2d; color: #fecdd3; }
+
+.tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; padding: 4px; background: var(--bg2); border: 1px solid var(--line); border-radius: 12px; }
+.tab { border: 0; background: transparent; color: var(--mute); padding: 7px; border-radius: 9px; font-weight: 600; }
+.tab.on { background: var(--text); color: var(--bg); }
+
+.chips { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 6px; }
+.chip { border: 1px solid var(--line); background: var(--bg2); color: var(--text); padding: 5px 10px; border-radius: 999px; font-size: 12px; }
+.chip.on { border-color: var(--teal); color: var(--teal); background: var(--acc14); }
+
+.row { display: grid; grid-template-columns: 10px 64px 1fr 40px auto auto; align-items: center; gap: 8px; padding: 7px 10px; background: var(--bg2); border: 1px solid var(--line); border-radius: 10px; margin-bottom: 6px; }
+.row label { font-weight: 600; }
+.row output { color: var(--mute); font-size: 11px; text-align: right; }
+.row.off { opacity: .45; }
+.sw { width: 10px; height: 10px; border-radius: 3px; background: var(--c); }
+.ms { width: 26px; height: 24px; border-radius: 7px; border: 1px solid var(--line); background: var(--bg); color: var(--mute); font-size: 11px; font-weight: 700; }
+.ms.m.on { background: var(--rose); border-color: var(--rose); color: #2b0710; }
+.ms.s.on { background: var(--amber); border-color: var(--amber); color: #2b1d02; }
+#paneKaraoke .row { grid-template-columns: 10px 64px 1fr 40px; }
+
+input[type=range] { -webkit-appearance: none; appearance: none; width: 100%; height: 6px; border-radius: 3px; background: linear-gradient(90deg, var(--c, var(--teal)) var(--p, 50%), var(--line2) var(--p, 50%)); outline: none; }
+input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 14px; height: 14px; border-radius: 50%; background: #fff; border: 2px solid var(--c, var(--teal)); }
+
+.card { background: var(--bg2); border: 1px solid var(--line); border-radius: 12px; padding: 10px; }
+details.card > summary { list-style: none; display: flex; justify-content: space-between; align-items: center; cursor: pointer; font-weight: 600; }
+details.card > summary::-webkit-details-marker { display: none; }
+details.card > summary small { color: var(--teal); font-weight: 500; }
+details[open] > summary { margin-bottom: 8px; }
+
+.keyrow { display: flex; align-items: center; gap: 8px; }
+.keyrow .lbl { font-weight: 600; width: 32px; }
+.sq { width: 32px; height: 32px; border-radius: 9px; border: 1px solid var(--line); background: var(--bg); color: var(--text); font-size: 16px; }
+.keyval { flex: 1; text-align: center; display: flex; flex-direction: column; }
+.keyval b { font-size: 18px; }
+.keyval small { color: var(--mute); font-size: 11px; }
+.link { background: none; border: 0; color: var(--mute); text-decoration: underline; font-size: 12px; }
+
+.eq { display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; padding: 8px 0 0; }
+.band { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+.band output { color: var(--amber); font-size: 11px; font-weight: 700; }
+.band input { writing-mode: vertical-lr; direction: rtl; width: 6px; height: 96px; --c: var(--amber); background: linear-gradient(0deg, var(--amber) var(--p, 50%), var(--line2) var(--p, 50%)); }
+.band label { font-size: 11px; }
+.band small { color: var(--mute); font-size: 10px; }
+
+.status .steps { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; margin-bottom: 8px; }
+.steps span { text-align: center; font-size: 10.5px; color: var(--mute); padding-top: 10px; position: relative; }
+.steps span::before { content: ""; position: absolute; top: 0; left: 50%; width: 8px; height: 8px; margin-left: -4px; border-radius: 50%; background: var(--line2); }
+.steps span.done { color: var(--text); }
+.steps span.done::before { background: var(--teal); }
+.steps span.now { color: var(--teal); font-weight: 700; }
+.steps span.now::before { background: var(--amber); box-shadow: 0 0 0 3px #fbbf2433; }
+.stline { display: flex; align-items: center; gap: 6px; font-weight: 600; }
+.dot { width: 8px; height: 8px; border-radius: 50%; background: #475569; flex: none; }
+.dot.ok { background: var(--teal); }
+.dot.warn { background: var(--amber); }
+.dot.err { background: var(--rose); }
+.bar { height: 6px; background: var(--line2); border-radius: 3px; margin: 8px 0 3px; overflow: hidden; }
+.bar > div { height: 100%; width: 0; background: linear-gradient(90deg, var(--teal), #60a5fa); transition: width .3s; }
+.barlbl { display: flex; justify-content: space-between; color: var(--mute); font-size: 10.5px; }
+.stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-top: 8px; }
+.stats div { background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 6px 4px; text-align: center; display: flex; flex-direction: column; }
+.stats b { font-size: 13px; }
+.stats small { color: var(--mute); font-size: 10px; }
+
+.opt { display: flex; flex-direction: column; gap: 4px; margin-bottom: 10px; }
+.opt > label { color: var(--mute); font-size: 12px; }
+.seg { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; background: var(--bg); border: 1px solid var(--line); border-radius: 9px; padding: 3px; }
+.seg.seg3 { grid-template-columns: 1fr 1fr 1fr; }
+.seg.seg4 { grid-template-columns: repeat(4, 1fr); }
+.hint { color: var(--mute); font-size: 11px; }
+.seg button { border: 0; background: transparent; color: var(--mute); padding: 5px; border-radius: 7px; }
+.seg button.on { background: var(--text); color: var(--bg); font-weight: 600; }
+select { background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 6px; }
+.wide { width: 100%; padding: 8px; border-radius: 9px; border: 1px solid var(--line); background: var(--bg); color: var(--text); }
+.wide:disabled { opacity: .5; cursor: default; }
+.fine { color: var(--mute); font-size: 10.5px; margin: 4px 0 0; }
+
+[hidden] { display: none !important; }
+.mini { display: flex; align-items: center; gap: 8px; padding: 0 8px 0 14px; height: 54px; font-weight: 600; }
+.mini #miniText { flex: 1; }
+body.minimized .top, body.minimized main { display: none; }
+body.minimized #mini { display: flex !important; }
+body.minimized #app { height: 56px; }
+
+.prep { background: linear-gradient(135deg, #2a2108, var(--accDeep2)); border: 1px solid #fbbf2466; border-radius: 12px; padding: 10px 12px; }
+.prep-top { display: flex; justify-content: space-between; align-items: baseline; }
+.prep-top span { font-size: 18px; font-weight: 700; color: var(--amber); }
+.bar.big { height: 10px; border-radius: 5px; margin: 8px 0 6px; }
+.bar.big > div { background: linear-gradient(90deg, var(--amber), var(--teal)); }
+.prep-sub { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: 12px; }
+
+.fine-key { margin: 8px 0 0; grid-template-columns: 0 72px 1fr 60px !important; white-space: nowrap; background: transparent; border: 0; padding: 0; }
+.fine-key output { font-size: 11px; }
+.chords { display: grid; grid-template-columns: 1.2fr 1fr; gap: 8px; align-items: center; }
+.chords small { color: var(--mute); font-size: 11px; display: block; }
+.chord-now b { font-size: 30px; letter-spacing: .5px; color: var(--teal); line-height: 1.1; }
+.chord-next { text-align: right; border-left: 1px solid var(--line); padding-left: 8px; }
+.chord-next b { font-size: 20px; color: var(--amber); }
+
+.light-toggle { display: flex; gap: 10px; align-items: flex-start; padding: 9px 10px; border-radius: 12px; border: 1px solid #fbbf2455; background: #1f1a0b; cursor: pointer; }
+.light-toggle input { margin-top: 3px; accent-color: #fbbf24; }
+.light-toggle span { display: flex; flex-direction: column; }
+.light-toggle small { color: var(--mute); font-size: 11px; }
+
+/* ตัววัดความลื่นบนแถบบน */
+.perf { display: flex; gap: 4px; margin-left: auto; margin-right: 8px; font: 600 10.5px/1 ui-monospace, Consolas, monospace; }
+.perf span, .perf-mini { padding: 3px 5px; border-radius: 6px; background: rgba(255,255,255,.06); color: var(--mute); white-space: nowrap; }
+.perf .ok, .perf-mini.ok { color: var(--teal); background: var(--acc22); }
+.perf .warn, .perf-mini.warn { color: var(--amber); background: rgba(251,191,36,.14); }
+.perf .err, .perf-mini.err { color: var(--rose); background: rgba(251,113,133,.16); }
+.perf-mini { margin-left: auto; font: 600 10.5px/1 ui-monospace, Consolas, monospace; }
+.top .brand small { display: none; } /* ให้ที่ตัววัด */
+
+/* โหมดเบา: ส่วนที่ใช้ AI ใช้ไม่ได้ → สีจาง กดไม่ได้ */
+body.light .tab[data-mode="stems"], body.light .status .steps, body.light .status .bar, body.light .status .barlbl,
+body.light .status .stats, body.light #moreBox .opt:has(#qualitySeg), body.light #moreBox .opt:has(#karaokeModel),
+body.light #moreBox .opt:has(#whenLate), body.light #moreBox .opt:has(#backendSel), body.light #moreBox .opt:has(#btnSave) {
+  opacity: .35; pointer-events: none;
+}
+
+/* v2: เลือกระดับ 3 แบบ */
+.level { display: flex; flex-direction: column; gap: 4px; margin: 8px 0; }
+.level .seg button { font-weight: 600; padding: 7px 4px; color: var(--mute); }
+.level .seg button.on { color: var(--bg); }
+.level .hint { color: var(--mute); font-size: 11.5px; min-height: 15px; }
+/* แถบบนแน่นขึ้น (มี 4 ป้าย): ชื่อไม่ตัดบรรทัด ปุ่มเรียงแถวเดียว */
+.top { padding: 8px 8px 8px 10px; gap: 4px; }
+.brand { flex: none; white-space: nowrap; }
+.top-btns { display: flex; flex-wrap: nowrap; flex: none; gap: 2px; }
+.perf { gap: 3px; margin-right: 2px; min-width: 0; overflow: hidden; }
+.perf span { padding: 3px 4px; font-size: 10px; }
+
+/* ---------- ธีมสี (สลับด้วยปุ่ม 🎨 หรือใน ⚙) ---------- */
+body[data-theme="pink"] { --teal: #f472b6; --acc55: #f472b655; --acc22: #f472b622; --acc14: #f472b614; --accDeep: #4a1838; --accDeep2: #24163a; }
+body[data-theme="purple"] { --teal: #a78bfa; --acc55: #a78bfa55; --acc22: #a78bfa22; --acc14: #a78bfa14; --accDeep: #2e1f5c; --accDeep2: #1a1840; }
+body[data-theme="orange"] { --teal: #fb923c; --acc55: #fb923c55; --acc22: #fb923c22; --acc14: #fb923c14; --accDeep: #4a2410; --accDeep2: #2a1a1a; }
+body[data-theme="sky"] { --teal: #38bdf8; --acc55: #38bdf855; --acc22: #38bdf822; --acc14: #38bdf814; --accDeep: #0c3550; --accDeep2: #111c3a; }
+body[data-theme="light"] {
+  --bg: #f5f7fb; --bg2: #ffffff; --line: #dbe2ee; --line2: #cfd8e6; --text: #1b2333; --mute: #5b6680;
+  --teal: #0d9488; --acc55: #0d948855; --acc22: #0d948822; --acc14: #0d948814; --accDeep: #d6f3ef; --accDeep2: #e8eefc;
+  color-scheme: light;
+}
+.logo { width: 22px; height: 22px; align-self: center; }
+.brand { cursor: grab; }
+.brand:active { cursor: grabbing; }
+
+/* ---------- ที่จับยืดหด มุมขวาล่าง ---------- */
+#app { position: relative; }
+.grip { position: absolute; right: 2px; bottom: 2px; width: 16px; height: 16px; cursor: nwse-resize; border-radius: 0 0 12px 0;
+  background: linear-gradient(135deg, transparent 50%, var(--acc55) 50%, var(--acc55) 60%, transparent 60%, transparent 70%, var(--acc55) 70%, var(--acc55) 80%, transparent 80%); }
+body.minimized .grip { display: none; }
+
+/* ---------- แนวนอน (แผงกว้าง ≥ 600 px): เนื้อหาเรียง 2 คอลัมน์ ---------- */
+/* เนื้อหาใต้แท็บอยู่ใน .cols: แนวตั้ง = เรียงลงเหมือนเดิม · แผงกว้าง = 2 คอลัมน์แบบไหลต่อกัน (ไม่มีช่องว่างตามความสูงแถว) */
+.cols { display: flex; flex-direction: column; gap: 10px; }
+.cols > [hidden] { display: none !important; }
+body.wide .cols { display: block; column-count: 2; column-gap: 10px; }
+body.wide .cols > * { break-inside: avoid; margin: 0 0 10px; width: 100%; }
+body.wide .cols > section:not(.card):not([hidden]) { display: flow-root; }
+body.wide .power { margin-top: 0; }
+
+.chip.theme { display: inline-flex; align-items: center; gap: 5px; }
+.chip.theme i { width: 11px; height: 11px; border-radius: 50%; display: inline-block; border: 1px solid #0003; }
+/* แผงแคบ: แถบบนโชว์แค่ "ตรง" กับ FPS (ภาพตก/หน่วง ยังรวมอยู่ในสีของป้ายย่อและคำอธิบาย) · กว้างแล้วโชว์ครบ */
+@media (max-width: 440px) { #pfDrop, #pfLag { display: none; } }
+
+/* แถบทั้งเพลง */
+.songmap { margin-top: 8px; border-radius: 5px; overflow: hidden; background: var(--bg); border: 1px solid var(--line); }
+.songmap canvas { display: block; width: 100%; height: 12px; }
+
+/* แผงย่อ: ข้อความไม่ตัดบรรทัด ปุ่มขยายอยู่ขวาเสมอ · คลิกตรงไหนก็ขยาย · ลากย้ายได้ */
+.mini { cursor: pointer; gap: 6px; padding: 0 6px 0 10px; white-space: nowrap; overflow: hidden; }
+.mini #miniText { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.mini .perf-mini { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.mini #btnExpand { flex: none; color: var(--text); background: var(--acc22); }
+
+.row-mini { display: flex; gap: 12px; }
+
+/* แผงแคบ: โชว์ ตรง · RAM · FPS (ตก/หน่วงซ่อน) */
+@media (max-width: 440px) { #pfMatch { display: none; } }
+
+/* ---------- ยืดหดได้ทุกขอบ (ที่จับโปร่งใส ชี้แล้วเคอร์เซอร์เปลี่ยน) ---------- */
+.rz { position: fixed; z-index: 50; }
+.rz-n, .rz-s { left: 14px; right: 14px; height: 6px; cursor: ns-resize; }
+.rz-n { top: 0; } .rz-s { bottom: 0; }
+.rz-e, .rz-w { top: 14px; bottom: 14px; width: 6px; cursor: ew-resize; }
+.rz-e { right: 0; } .rz-w { left: 0; }
+.rz-nw, .rz-ne, .rz-sw { width: 14px; height: 14px; }
+.rz-nw { left: 0; top: 0; cursor: nwse-resize; } .rz-ne { right: 0; top: 0; cursor: nesw-resize; } .rz-sw { left: 0; bottom: 0; cursor: nesw-resize; }
+.rz:hover, .rz.on { background: var(--acc22); border-radius: 6px; }
+.grip { z-index: 51; }
+body.minimized .rz { display: none; }
+
+/* ---------- จัดหน้าตามขนาดแผง ---------- */
+body.wide3 .cols { column-count: 3; }
+body.short .top { padding-top: 4px; padding-bottom: 4px; }
+body.short .cols { gap: 6px; }
+body.short .cols > * { margin-bottom: 6px; }
+body.short .songmap, body.short #songMap { max-height: 22px; }
+body.xs .tab { padding-left: 4px; padding-right: 4px; font-size: 12px; }
+body.xs #pfFps { display: none; }
+/* ย่อ-ขยายตามขนาด (zoom): ให้กล่องหลักสูงพอดีหน้าต่างเสมอ ไม่เกิดแถบเลื่อนซ้อน */
+html, body { overflow: hidden; }
+#app { height: calc(100vh / var(--z, 1)); }
+
+/* ---------- ปุ่มน้องแมวเนื้อเพลง ---------- */
+.icon.lyr { display: inline-flex; align-items: center; justify-content: center; padding: 0; }
+.icon.lyr img { width: 22px; height: 20px; display: block; filter: grayscale(.6); opacity: .7; transition: transform .2s, filter .2s, opacity .2s; }
+.icon.lyr.ready img { filter: none; opacity: 1; }
+.icon.lyr.on { background: var(--acc22); box-shadow: 0 0 0 1px var(--acc55) inset; }
+.icon.lyr.on img { filter: none; opacity: 1; transform: rotate(-8deg) scale(1.08); }
+
+/* คำคมของน้องแมว */
+.opt.quotes label { display: block; margin-bottom: 4px; }
+.opt.quotes textarea { width: 100%; resize: vertical; min-height: 84px; padding: 8px; border-radius: 9px; border: 1px solid var(--line); background: var(--bg); color: var(--text); font-family: inherit; font-size: 13px; line-height: 1.5; }
+
+/* หน้าตาบนจอวิดีโอ */
+.opt.look { display: flex; flex-direction: column; gap: 4px; }
+.opt.look small { color: var(--mute); margin-top: 4px; }
+.opt.look .chip img { width: 22px; height: 20px; vertical-align: middle; }
+.opt.look input[type=range] { width: 100%; }
+
+/* ---------- 📊 สถิติการแยกเสียง ---------- */
+#app { position: relative; }
+.icon.stat svg { fill: currentColor; display: block; margin: auto; }
+.icon.stat:hover svg, .icon.stat.on svg { fill: var(--teal); }
+.statv { position: absolute; inset: 49px 0 0 0; background: var(--bg); display: flex; flex-direction: column; z-index: 5; text-align: left; }
+.statv[hidden] { display: none; }
+.st-head { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 8px; padding: 8px 12px; border-bottom: 1px solid var(--line); }
+.st-head b { font-size: 14px; white-space: nowrap; flex: 1; }
+#stClose { order: 2; }
+.st-sort { display: flex; gap: 4px; flex-wrap: wrap; order: 3; width: 100%; }
+.st-sort .chip { padding: 2px 8px; font-size: 12px; color: var(--text); }
+.st-body { overflow-y: auto; padding: 10px 12px 14px; display: flex; flex-direction: column; gap: 10px; }
+.st-body::-webkit-scrollbar { width: 6px; }
+.st-body::-webkit-scrollbar-thumb { background: var(--line2); border-radius: 3px; }
+.st-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(96px, 1fr)); gap: 8px; }
+.st-card { background: var(--bg2); border: 1px solid var(--line); border-radius: 12px; padding: 8px 10px; min-width: 0; }
+.st-card small { color: var(--mute); display: block; font-size: 11px; }
+.st-card b { font-size: 18px; display: block; font-variant-numeric: tabular-nums; }
+.st-card span { color: var(--mute); font-size: 11px; display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.st-sec { background: var(--bg2); border: 1px solid var(--line); border-radius: 12px; padding: 8px 10px; }
+.st-sec h4 { margin: 0 0 6px; font-size: 13px; }
+.st-legend { color: var(--mute); font-size: 11px; display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 6px; }
+.st-bars { display: flex; flex-direction: column; gap: 3px; }
+.st-bar { display: grid; grid-template-columns: 18px minmax(60px, 34%) 1fr 44px; align-items: center; gap: 6px; font-size: 12px; }
+.st-bar .nm { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text); }
+.st-bar .tr { position: relative; height: 12px; background: #ffffff0d; border-radius: 6px; overflow: hidden; }
+.st-bar .fl { position: absolute; inset: 0 auto 0 0; border-radius: 6px; }
+.st-bar .rt { position: absolute; top: -2px; bottom: -2px; width: 1px; background: var(--mute); opacity: .7; }
+.st-bar .v { text-align: right; font-variant-numeric: tabular-nums; color: var(--mute); }
+.fl.fast { background: var(--teal); } .fl.mid { background: #60a5fa; } .fl.slow { background: var(--amber); }
+.st-learn { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 4px; font-size: 12px; }
+.st-learn li b { color: var(--teal); }
+.st-tbl-wrap { overflow-x: auto; }
+.st-tbl { width: 100%; border-collapse: collapse; font-size: 12px; font-variant-numeric: tabular-nums; }
+.st-tbl th { text-align: left; color: var(--mute); font-weight: 600; padding: 4px 6px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+.st-tbl td { padding: 4px 6px; border-bottom: 1px solid #ffffff08; white-space: nowrap; }
+.st-tbl td.nm { max-width: 170px; overflow: hidden; text-overflow: ellipsis; color: var(--text); }
+.st-tbl td.nm small { display: block; color: var(--mute); font-size: 10px; }
+.st-done { display: inline-block; width: 46px; height: 6px; border-radius: 3px; background: #ffffff14; vertical-align: middle; margin-right: 4px; overflow: hidden; }
+.st-done i { display: block; height: 100%; background: var(--teal); }
+.st-tag { display: inline-block; font-size: 10px; padding: 0 5px; border-radius: 6px; background: #ffffff10; color: var(--mute); margin-right: 3px; }
+.st-empty { color: var(--mute); text-align: center; padding: 24px 8px; }
+
+/* แบบเนื้อเพลง */
+.opt.look .chk { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--text); margin-top: 2px; }
+
+/* ---------- 📜 แผ่นคอร์ด ---------- */
+.sheetv { position: absolute; inset: 49px 0 0 0; background: var(--bg); display: flex; flex-direction: column; z-index: 5; text-align: left; }
+.sheetv[hidden] { display: none; }
+.sh-head { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; padding: 8px 12px; border-bottom: 1px solid var(--line); }
+.sh-head > b { flex: 1; font-size: 14px; }
+.sh-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; width: 100%; }
+.sh-grp { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; color: var(--text); }
+.sh-row .chip { padding: 2px 9px; font-size: 12px; color: var(--text); }
+.sh-rnd { width: 26px; height: 26px; border-radius: 50%; border: 0; background: #0b1220; color: #fff; font-weight: 800; box-shadow: 0 0 0 1px var(--line2) inset; }
+.sh-key { min-width: 64px; text-align: center; padding: 3px 12px; border-radius: 999px; background: #f97316; color: #fff; font-weight: 700; }
+.sh-head .chk { display: flex; align-items: center; gap: 5px; font-size: 12px; color: var(--text); }
+.sh-body { overflow-y: auto; padding: 10px 12px 18px; --shf: 15px; font-size: var(--shf); }
+.sh-body::-webkit-scrollbar { width: 6px; }
+.sh-body::-webkit-scrollbar-thumb { background: var(--line2); border-radius: 3px; }
+.sh-body.h { column-width: 230px; column-gap: 18px; column-rule: 1px solid var(--line); }
+.sh-it { break-inside: avoid; text-align: center; padding: 3px 4px; border-radius: 8px; cursor: pointer; color: var(--text); }
+.sh-it:hover { background: #ffffff0a; }
+.sh-it.now { background: var(--acc14); box-shadow: 0 0 0 1px var(--acc55) inset; }
+.sh-ln { position: relative; display: inline-block; max-width: 100%; line-height: 1.35; }
+.sh-ln.hc { padding-top: 1.05em; }
+.sh-ch { position: absolute; top: 0; font-size: .82em; font-weight: 700; color: #60a5fa; white-space: nowrap; }
+.sh-inst { background: #fbbf2412; color: var(--text); font-size: .9em; margin: 6px 0; padding: 6px 4px; }
+.sh-inst b { color: var(--amber); font-weight: 700; margin-right: 6px; }
+.sh-inst span { color: #60a5fa; font-weight: 700; }
+.sh-body.compact .sh-it { padding: 1px 4px; }
+.sh-body.compact .sh-inst { margin: 2px 0; padding: 3px 4px; }
+.sh-body.nochord .sh-ch, .sh-body.nochord .sh-inst span { display: none; }
+.sh-body.nochord .sh-ln.hc { padding-top: 0; }
+.sh-empty { color: var(--mute); text-align: center; padding: 24px 8px; font-size: 13px; }
+/* ภาระของฟีเจอร์ (หน้าสถิติ) */
+.st-prof { display: grid; grid-template-columns: minmax(90px, 40%) 1fr 64px; gap: 3px 8px; align-items: center; font-size: 12px; }
+.st-prof .tr { height: 8px; background: #ffffff0d; border-radius: 4px; overflow: hidden; }
+.st-prof .tr i { display: block; height: 100%; background: var(--teal); }
+.st-prof .v { text-align: right; color: var(--mute); font-variant-numeric: tabular-nums; }
+
+/* มิกซ์ด่วน 1-2-3 + เพลงถัดไป */
+.mixq { display: flex; flex-wrap: wrap; gap: 5px; }
+.mixq .chip { padding: 4px 9px; font-size: 12px; color: var(--text); }
+#btnNextSong { margin-left: auto; }
+#interSlots .chip { padding: 3px 9px; font-size: 12px; color: var(--text); max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* ตั้งค่าแยกแท็บตามฟีเจอร์ */
+.set-tabs { display: flex; flex-wrap: wrap; gap: 5px; margin: 8px 0 4px; }
+.set-tabs .chip { padding: 4px 10px; font-size: 12px; color: var(--text); }
+#moreBox .cat-off { display: none !important; }
+.sh-ai { margin-top: 10px; padding: 8px 14px; border-radius: 999px; border: 1px solid var(--teal); background: var(--acc22); color: var(--text); font-weight: 700; }
+
+/* คอร์ดจากเว็บ / รูปคอร์ดที่แคปเอง */
+.sh-web, .sh-img { padding-top: 2px; }
+#shImgInfo { color: var(--mute); font-size: 11px; }
+.sheetv.drop { box-shadow: 0 0 0 2px var(--teal) inset; }
+
+.sh-src { text-align: center; color: var(--mute); font-size: 11px; margin-bottom: 6px; }
+
+/* ไอคอนแผงชุดเดียวกัน */
+.top-btns .icon { display: inline-flex; align-items: center; justify-content: center; padding: 0; transition: color .15s, background .15s; }
+.top-btns .icon svg { display: block; }
+.top-btns .icon.on { color: var(--teal); background: var(--acc22); }
+#btnClose:hover { color: var(--rose); }
+/* 🎯 ตรงกับเสียง */
+.sh-match { width: 100%; display: flex; align-items: center; gap: 8px; padding: 6px 10px; border-radius: 10px; font-size: 12px; background: #ffffff0a; border: 1px solid var(--line); color: var(--text); }
+.sh-match[hidden] { display: none; }
+.sh-match .bar { flex: 1; height: 6px; border-radius: 3px; background: #ffffff14; overflow: hidden; }
+.sh-match .bar i { display: block; height: 100%; border-radius: 3px; }
+.sh-match.good { border-color: #22c55e66; } .sh-match.good .bar i { background: #22c55e; }
+.sh-match.mid { border-color: #fbbf2466; } .sh-match.mid .bar i { background: var(--amber); }
+.sh-match.low { border-color: #fb718566; } .sh-match.low .bar i { background: var(--rose); }
+.sh-match b { font-variant-numeric: tabular-nums; }
+
+/* คลังเพลง */
+.st-act { border: 1px solid var(--line); background: var(--bg); color: var(--text); border-radius: 6px; padding: 1px 6px; margin-right: 3px; font-size: 11px; cursor: pointer; }
+.st-act:hover { border-color: var(--teal); }
+#lyrColor, #lyrHi { width: 34px; height: 24px; padding: 0; border: 1px solid var(--line); border-radius: 6px; background: none; }
+
+/* ⚙ หน้าตั้งค่าแยก */
+.setv { position: absolute; inset: 49px 0 0 0; background: var(--bg); display: flex; flex-direction: column; z-index: 6; text-align: left; }
+.setv[hidden] { display: none; }
+.set-body { overflow-y: auto; padding: 6px 12px 16px; }
+.set-body::-webkit-scrollbar { width: 6px; }
+.set-body::-webkit-scrollbar-thumb { background: var(--line2); border-radius: 3px; }
+.set-body #moreBox { border: 0; background: none; padding: 0; }
+.set-body #moreBox > summary { display: none; }
+
+/* การ์ดกดได้ + แถบหมวด */
+.st-card.click { cursor: pointer; transition: border-color .15s, background .15s; }
+.st-card.click:hover { border-color: var(--teal); }
+.st-card.on { border-color: var(--teal); background: var(--acc14); }
+.st-filter { display: flex; flex-wrap: wrap; gap: 5px; margin: 4px 0 8px; }
+.st-filter .chip { padding: 3px 9px; font-size: 11px; color: var(--text); }
+
+/* งานทั้งหมดของเพลงนี้ */
+.jobs { display: grid; gap: 4px; margin: 6px 0 2px; }
+.job { display: grid; grid-template-columns: 96px 1fr 56px; align-items: center; gap: 8px; font-size: 11px; color: var(--text); }
+.job .jb { display: block; height: 6px; border-radius: 3px; background: #ffffff12; overflow: hidden; }
+.job .jb i { display: block; height: 100%; width: 0; border-radius: 3px; background: var(--teal); transition: width .4s; }
+.job b { text-align: right; font-weight: 600; color: var(--mute); font-variant-numeric: tabular-nums; }
+
+/* สถานะทุกระบบ เรียงลงมา */
+.ckbox { display: grid; gap: 2px; margin: 6px 0 2px; }
+.ck { display: grid; grid-template-columns: 16px 104px 1fr; align-items: center; gap: 6px; font-size: 11px; color: var(--text); }
+.ck i { font-style: normal; font-weight: 700; text-align: center; }
+.ck b { font-weight: 500; color: var(--mute); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ck.ok i { color: #22c55e; } .ck.warn i { color: var(--amber); } .ck.bad i { color: var(--rose); } .ck.bad b { color: var(--rose); }
+
+/* 🖼 ธีมรูปของคุณ: รูปอยู่ชั้นล่างสุดของแผง แต่งได้ (มืด/เบลอ/สว่าง/สีสด/ซูม/ตำแหน่ง) */
+#app::before { content: ""; position: absolute; inset: 0; z-index: 0; pointer-events: none; background: var(--thImg, none) var(--thPos, center) / var(--thZoom, cover) no-repeat; filter: blur(var(--thBlur, 0px)) brightness(var(--thBright, 1)) saturate(var(--thSat, 1)); opacity: var(--thOp, 0); transform: scale(1.04); }
+body.th-img #app > .top, body.th-img #app > main { position: relative; z-index: 1; }
+body.th-img #app { background: var(--bg); }
+.th-prev { height: 70px; border-radius: 10px; border: 1px dashed var(--line2); margin: 4px 0 6px; background: var(--bg2) center / cover no-repeat; display: grid; place-items: center; color: var(--mute); font-size: 11px; position: relative; overflow: hidden; }
+.th-prev.drop { border-color: var(--teal); }
+.th-prev.has span { display: none; }
+.th-edit { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 10px; margin: 2px 0 6px; }
+.th-edit label { display: flex; flex-direction: column; font-size: 11px; color: var(--mute); }
+.th-edit b { color: var(--text); font-weight: 600; }
+.th-edit select { margin-top: 2px; }
+
+/* 🎨 แต่งจอ */
+#decoBox { display: grid; gap: 4px; margin-top: 6px; }
+.deco-ic { width: 28px; height: 28px; border-radius: 50%; object-fit: cover; border: 1px solid var(--line2); }
+
+/* 🎚 ปรับเสียงละเอียด */
+.fxv { position: absolute; inset: 49px 0 0 0; background: var(--bg); display: flex; flex-direction: column; z-index: 6; text-align: left; }
+.fxv[hidden] { display: none; }
+.fx-body { overflow: auto; padding: 8px 12px 16px; display: grid; gap: 8px; }
+.fx-sw { margin-left: auto; margin-right: 8px; font-size: 12px; color: var(--text); display: flex; gap: 4px; align-items: center; }
+.fx-now { display: flex; align-items: center; gap: 8px; font-size: 14px; color: var(--text); }
+.fx-now span { font-size: 20px; }
+.fx-now small { color: var(--mute); }
+.fx-graph { background: var(--bg2); border: 1px solid var(--line); border-radius: 12px; padding: 6px; }
+.fx-graph canvas { width: 100%; display: block; cursor: ns-resize; touch-action: none; }
+.fx-hint { font-size: 10px; color: var(--mute); text-align: center; }
+.fx-row { display: grid; grid-template-columns: 1fr; gap: 8px; }
+.fx-knobs { display: grid; gap: 6px; background: var(--bg2); border: 1px solid var(--line); border-radius: 12px; padding: 8px 10px; }
+.fx-k { display: grid; grid-template-columns: 104px minmax(80px, 1fr) 30px; align-items: center; gap: 6px; font-size: 12px; color: var(--text); }
+.fx-k b { text-align: right; color: var(--mute); font-weight: 600; font-variant-numeric: tabular-nums; }
+.fx-side { display: flex; flex-wrap: wrap; gap: 5px; align-items: center; }
+.fx-side .chip, .fx-save .chip { color: var(--text); font-size: 11px; }
+.fx-save, .fx-search { display: flex; gap: 6px; }
+.fx-save input, .fx-search input { flex: 1; min-width: 0; background: var(--bg2); border: 1px solid var(--line2); border-radius: 8px; color: var(--text); padding: 6px 8px; font: inherit; font-size: 12px; }
+.fx-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 6px; }
+.fx-p { display: flex; align-items: center; gap: 6px; text-align: left; padding: 7px 8px; border-radius: 10px; border: 1px solid var(--line); background: var(--bg2); color: var(--text); font: inherit; font-size: 12px; cursor: pointer; line-height: 1.2; }
+.fx-p:hover { border-color: var(--teal); }
+.fx-p.on { border-color: var(--teal); background: var(--acc14); }
+.fx-p i { font-style: normal; font-size: 16px; flex: none; }
+.fxv.off .fx-graph, .fxv.off .fx-knobs { opacity: .45; }
+
+/* 🖼 ตัวละครของคุณ + รูปทรง */
+.ic-maker { display: flex; gap: 10px; align-items: center; }
+#icPrevCv { width: 64px; height: 64px; flex: none; background: repeating-conic-gradient(#ffffff10 0 25%, transparent 0 50%) 0 0 / 12px 12px; border-radius: 8px; }
+.ic-ctl { display: grid; gap: 4px; min-width: 0; }
+.ic-text { flex: 1; min-width: 0; background: var(--bg2); border: 1px solid var(--line2); border-radius: 8px; color: var(--text); padding: 4px 8px; font: inherit; font-size: 12px; }
+.ic-col { display: flex; align-items: center; gap: 3px; font-size: 11px; color: var(--mute); }
+.ic-col input { width: 26px; height: 20px; padding: 0; border: 0; background: none; }
+.ic-shapes { display: grid; grid-template-columns: repeat(auto-fill, minmax(44px, 1fr)); gap: 4px; }
+.ic-shapes button { display: grid; place-items: center; gap: 1px; padding: 4px 2px; border-radius: 8px; border: 1px solid var(--line); background: var(--bg2); color: var(--mute); font: inherit; font-size: 9px; cursor: pointer; }
+.ic-shapes button.on { border-color: var(--teal); color: var(--text); background: var(--acc14); }
+.ic-shapes canvas { width: 24px; height: 24px; }
+/* ✓ ติ๊กข้างแถบโหลด */
+.start-ticks { display: flex; flex-wrap: wrap; gap: 4px 12px; margin: 2px 0 4px; font-size: 11px; color: var(--text); }
+.start-ticks label { display: flex; align-items: center; gap: 4px; cursor: pointer; }
+.start-ticks small { color: var(--mute); }
+.start-ticks input { accent-color: var(--teal); margin: 0; }
+
+/* 🪟 หน้าต่างคอร์ด */
+.cw-set { display: grid; gap: 3px; padding: 6px 8px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg2); margin: 4px 0; }
+.cw-set select { background: var(--bg); color: var(--text); border: 1px solid var(--line2); border-radius: 6px; font: inherit; font-size: 11px; }
+
+.tick-gear { display: inline-grid; place-items: center; width: 24px; height: 22px; padding: 0; border-radius: 6px; border: 1px solid var(--line2); background: var(--bg2); color: var(--text); cursor: pointer; }
+.tick-gear:hover { border-color: var(--teal); color: var(--teal); }
+
+.redo-row { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0 2px; }
+.redo-row .chip { color: var(--text); font-size: 11px; }
+
+/* กันแผงเลื่อนทั้งก้อน (scrollIntoView เคยดันแถบหัวหลุดขอบบน) */
+html, body { overflow: hidden; }
+
+/* 📥 ช่องความคืบหน้าแบบหน้าดาวน์โหลด */
+.dlbox { margin-top: 6px; }
+.dlbox .job b { min-width: 0; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.dl-eta { font-size: 11px; color: var(--amber); font-weight: 700; margin-top: 2px; min-height: 14px; }
+.dlbox .job { grid-template-columns: 96px 1fr; row-gap: 1px; }
+.dlbox .job b { grid-column: 1 / -1; text-align: right; font-weight: 600; color: var(--mute); }
+
+/* ⚙ รายการเพลงคั่น */
+.tt-add { display: grid; grid-template-columns: 1fr 90px auto; gap: 4px; margin: 4px 0; }
+.tt-add input { min-width: 0; font-size: 11px; color: var(--text); background: #ffffff0d; border: 1px solid #ffffff22; border-radius: 6px; padding: 4px 6px; }
+.tt-list { display: grid; gap: 3px; margin: 4px 0; }
+.tt-row { display: grid; grid-template-columns: 18px 20px 1fr auto; align-items: center; gap: 4px; padding: 3px 4px; border-radius: 7px; background: #ffffff08; font-size: 11px; color: var(--text); }
+.tt-row.next { background: rgba(168,85,247,.18); box-shadow: inset 0 0 0 1px rgba(196,181,253,.6); }
+.tt-row b { color: var(--mute); font-weight: 700; text-align: center; }
+.tt-row input[type=text] { min-width: 0; font-size: 11px; color: var(--text); background: transparent; border: 0; border-bottom: 1px dashed #ffffff22; padding: 2px; }
+.tt-row .ops button { background: none; border: 0; color: var(--text); cursor: pointer; padding: 0 3px; font-size: 12px; }
+.tt-next { font-size: 11px; font-weight: 700; color: #c4b5fd; text-shadow: 0 0 6px rgba(168,85,247,.6); min-height: 14px; }
+
+/* ✨ ธีมนีออนของหน้าตั้งค่า (20 พ.ย. — เจ้าของ: "ตั้งค่าให้สวยๆ ขึ้น · สีนีออนเท่") */
+.setv .opt {
+  padding: 9px 10px 10px; border-radius: 13px; margin-bottom: 9px;
+  background: linear-gradient(145deg, rgba(30, 20, 60, .55), rgba(10, 14, 30, .6));
+  border: 1px solid rgba(167, 139, 250, .28);
+  box-shadow: 0 0 0 1px rgba(56, 189, 248, .06) inset, 0 4px 14px rgba(0, 0, 0, .25);
+  transition: border-color .2s, box-shadow .2s;
+}
+.setv .opt:hover { border-color: rgba(196, 181, 253, .6); box-shadow: 0 0 12px rgba(168, 85, 247, .25), 0 0 0 1px rgba(56, 189, 248, .12) inset; }
+.setv .opt > label:first-child {
+  font-size: 12.5px; font-weight: 800; letter-spacing: .2px; margin-bottom: 2px;
+  background: linear-gradient(90deg, #f0abfc, #a5b4fc 45%, #67e8f9); -webkit-background-clip: text; background-clip: text; color: transparent;
+  text-shadow: none; filter: drop-shadow(0 0 6px rgba(168, 85, 247, .35));
+}
+.setv .opt label { color: var(--text); font-size: 11.5px; line-height: 1.45; }
+.setv .opt input[type=checkbox], .setv .opt input[type=radio] { accent-color: #a78bfa; }
+.setv .opt select, .setv .opt input[type=color] {
+  color: var(--text); background: rgba(15, 12, 35, .8); border: 1px solid rgba(167, 139, 250, .4); border-radius: 8px; padding: 3px 6px; font-size: 11px;
+}
+.setv .opt input[type=range] { accent-color: #67e8f9; }
+.setv .opt .hint { color: #a5b4c8; }
+#interQuick { border-color: rgba(196, 181, 253, .7); color: #f5f3ff; background: linear-gradient(90deg, rgba(168, 85, 247, .35), rgba(56, 189, 248, .25)); box-shadow: 0 0 10px rgba(168, 85, 247, .45); }
+
+/* 🔗 ช่องวางลิงก์เพลงคั่นบนหน้าแรก */
+.tt-quick { display: flex; gap: 4px; width: 100%; margin-top: 4px; }
+.tt-quick input { flex: 1; min-width: 0; font-size: 11px; color: var(--text); background: rgba(15, 12, 35, .8); border: 1px solid rgba(167, 139, 250, .5); border-radius: 8px; padding: 5px 8px; box-shadow: 0 0 8px rgba(168, 85, 247, .25); }
+.tt-quick button { padding: 4px 10px; }
+
+/* 📁 ลากไฟล์มาวางช่อง 🔗 หน้าแรก */
+.tt-quick.drop input { border-color: #5eead4; box-shadow: 0 0 14px rgba(94, 234, 212, .6); }
+
+/* V4: ค้นหาตั้งค่า · ชุดสำเร็จ · สมุดลิงก์ */
+.set-find { width: 100%; box-sizing: border-box; margin: 6px 0; padding: 6px 10px; font-size: 12px; color: var(--text); background: rgba(15, 12, 35, .8); border: 1px solid rgba(94, 234, 212, .45); border-radius: 10px; box-shadow: 0 0 10px rgba(94, 234, 212, .18); }
+.v4-presets { gap: 6px; }
+.v4-presets .chip { flex: 1; font-size: 12px; padding: 6px 4px; color: var(--text); }
+.v4-presets .chip.on { box-shadow: 0 0 12px rgba(168, 85, 247, .7); border-color: #a855f7; }
+.nb-add, .nb-tools { display: flex; gap: 4px; align-items: center; }
+.nb-add input, .nb-tools input { flex: 1; min-width: 0; font-size: 11px; color: var(--text); background: rgba(15, 12, 35, .8); border: 1px solid rgba(167, 139, 250, .45); border-radius: 8px; padding: 5px 8px; }
+.nb-tools select { font-size: 11px; color: var(--text); background: rgba(15, 12, 35, .8); border: 1px solid rgba(167, 139, 250, .45); border-radius: 8px; padding: 4px; }
+.nb-list { display: flex; flex-direction: column; gap: 4px; max-height: 340px; overflow: auto; margin-top: 6px; }
+.nb-row { display: flex; align-items: center; gap: 6px; padding: 5px 6px; border-radius: 10px; background: rgba(20, 16, 48, .7); border: 1px solid rgba(167, 139, 250, .25); }
+.nb-row:hover { border-color: rgba(94, 234, 212, .6); box-shadow: 0 0 10px rgba(94, 234, 212, .2); }
+.nb-k { color: #5eead4; font-size: 12px; }
+.nb-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.nb-main input { width: 100%; box-sizing: border-box; font-size: 11px; color: var(--text); background: transparent; border: 0; border-bottom: 1px dashed rgba(167, 139, 250, .3); padding: 1px 2px; }
+.nb-main .nb-n { opacity: .75; font-size: 10.5px; }
+.nb-row .ops button { color: var(--text); background: none; border: 0; cursor: pointer; font-size: 11px; padding: 2px 3px; }
+.nb-row .ops button:hover { color: #5eead4; }
+
+/* ✅ เพลงที่แยกไว้แล้ว */
+.sep-t { display: block; font-size: 11px; color: var(--text); overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.sep-m { font-size: 10px; opacity: .7; }
+.nb-row .ops button.sure { color: #f87171; font-weight: 700; }
+
+/* ป้ายแหล่งลิงก์: YouTube แดง · TikTok ม่วง */
+.src-b { flex: none; font-size: 9px; font-weight: 700; padding: 1px 5px; border-radius: 6px; margin: 0 3px; }
+.src-b.yt { background: rgba(239, 68, 68, .2); color: #f87171; border: 1px solid #ef4444; }
+.src-b.tt { background: rgba(168, 85, 247, .2); color: #c084fc; border: 1px solid #a855f7; }
+
+/* 📥 คิวเตรียมเพลงล่วงหน้า */
+#prepPaste { width: 100%; resize: vertical; background: rgba(255,255,255,.06); color: inherit; border: 1px solid rgba(255,255,255,.15); border-radius: 8px; padding: 6px; font: inherit; font-size: 12px; }
+.prep-msg { display: block; flex: 1 1 100%; font-size: 10.5px; opacity: .8; margin-left: 22px; }
+.prep-del { color: inherit; margin-left: auto; }
+#prepGo { color: inherit; }
+#prepGo.on { background: rgba(239, 68, 68, .25); border-color: #ef4444; }
+.prep-art { flex: none; font-size: 9.5px; padding: 1px 6px; border-radius: 6px; background: rgba(167, 139, 250, .18); color: #c4b5fd; margin-right: 4px; }
+/* 🎤 แบ่งหมวดตามศิลปิน */
+.sep-art-h { margin: 8px 0 3px; padding: 3px 8px; border-radius: 8px; background: rgba(167, 139, 250, .14); color: #c4b5fd; font-size: 11.5px; font-weight: 700; }
+.prep-artbar { display: flex; flex-wrap: wrap; gap: 4px; margin: 4px 0; max-height: 120px; overflow: auto; }
+.prep-chip { font-size: 10px; padding: 2px 7px; border-radius: 10px; background: rgba(255,255,255,.07); border: 1px solid rgba(255,255,255,.12); color: inherit; }
+.prep-chip.some { border-color: #facc15; color: #fde68a; }
+.prep-chip.full { border-color: #4ade80; color: #86efac; }
+/* 📝 โน้ตบั๊ก */
+#bugNoteTx { width: 100%; resize: vertical; background: rgba(255,255,255,.06); color: inherit; border: 1px solid rgba(255,255,255,.15); border-radius: 8px; padding: 6px; font: inherit; font-size: 12px; }
+#bugNoteSave, #bugNoteOpen { color: inherit; }
+.bug-row { font-size: 11px; padding: 3px 6px; border-left: 3px solid #facc15; margin: 2px 0; border-radius: 4px; background: rgba(255,255,255,.04); }
+.bug-row.lv-high { border-left-color: #ef4444; }
+.bug-row.lv-mid { border-left-color: #fb923c; }
+#btnNotes { position: relative; }
+.notes-n { position: absolute; top: -2px; right: -3px; min-width: 14px; height: 14px; padding: 0 3px; border-radius: 7px; background: #ef4444; color: #fff; font-size: 9px; line-height: 14px; font-weight: 700; }
+/* ▼ พับรายการสถานะ */
+.chk-toggle { display: block; width: 100%; margin: 4px 0 2px; padding: 3px 8px; border: 1px dashed rgba(255,255,255,.18); border-radius: 8px; background: transparent; color: var(--mute); font-size: 11px; text-align: center; cursor: pointer; }
+.chk-toggle:hover { color: inherit; background: rgba(255,255,255,.05); }
+.chk-toggle.has-bad { border-color: rgba(239, 68, 68, .5); }
+/* ✏️ แก้ซับ */
+.le-body { display: flex; flex-direction: column; gap: 6px; padding: 8px 10px; min-height: 0; flex: 1; }
+.le-tools button, .le-foot button { color: inherit; }
+.le-big { font-size: 14px; padding: 6px 14px; background: rgba(45, 212, 191, .18); border-color: #14b8a6; }
+.le-save { background: rgba(74, 222, 128, .16); border-color: #4ade80; }
+.le-list { flex: 1; overflow: auto; min-height: 120px; border: 1px solid rgba(255,255,255,.1); border-radius: 8px; padding: 3px; }
+.le-row { display: flex; align-items: center; gap: 4px; padding: 2px 3px; border-radius: 6px; }
+.le-row.now { background: rgba(250, 204, 21, .12); }
+.le-row.sel { outline: 1px solid #14b8a6; background: rgba(45, 212, 191, .1); }
+.le-row button { color: inherit; background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.12); border-radius: 6px; font-size: 11px; padding: 1px 6px; cursor: pointer; }
+.le-t { font-variant-numeric: tabular-nums; min-width: 62px; text-align: left; }
+.le-s { flex: 1; min-width: 0; background: transparent; color: inherit; border: 0; border-bottom: 1px dashed rgba(255,255,255,.15); font: inherit; font-size: 12px; padding: 2px 4px; }
+#bugNoteSend { color: inherit; background: rgba(56, 189, 248, .16); border-color: #38bdf8; }
+/* ⏳ ปุ่มหมุนระหว่างทำงาน */
+.spin::before { content: ""; display: inline-block; width: 10px; height: 10px; margin-right: 6px; vertical-align: -1px; border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%; animation: btnspin .7s linear infinite; }
+@keyframes btnspin { to { transform: rotate(360deg) } }
+button:disabled { opacity: .85; cursor: progress; }
+/* 🤖 สถานะ Claude */
+.cst.reading, .cst.working { animation: cstspin 1.2s linear infinite; }
+@keyframes cstspin { to { transform: rotate(360deg) } }
+.cst.asking { animation: cstpulse 1s ease-in-out infinite; }
+@keyframes cstpulse { 50% { transform: scale(1.25); filter: drop-shadow(0 0 4px #facc15) } }
+.cst.done { filter: drop-shadow(0 0 3px #4ade80); }
+/* ✨ เอฟเฟกต์ */
+.fxs-p { position: fixed; z-index: 99; pointer-events: none; font-size: 14px; transform: translate(-50%, -50%); animation: fxp .95s cubic-bezier(.2, .8, .3, 1) forwards; }
+@keyframes fxp { 0% { opacity: 0; transform: translate(-50%, -50%) scale(.4) } 15% { opacity: 1 } 100% { opacity: 0; transform: translate(calc(-50% + var(--dx)), calc(-50% + var(--dy))) scale(1.1) rotate(160deg) } }
+.fx-fly { position: fixed; z-index: 99; pointer-events: none; font-size: 18px; animation: fxfly 1s cubic-bezier(.5, -0.3, .3, 1) forwards; }
+@keyframes fxfly { 0% { transform: translate(-50%, 0) scale(.8) rotate(-20deg) } 60% { opacity: 1 } 100% { opacity: 0; transform: translate(calc(-50% + var(--tx)), var(--ty)) scale(.5) rotate(25deg) } }
+.fx-shake { animation: fxshake .45s ease; }
+@keyframes fxshake { 20% { transform: translateX(-3px) rotate(-6deg) } 40% { transform: translateX(3px) rotate(6deg) } 60% { transform: translateX(-2px) } 80% { transform: translateX(2px) } }
+.fx-glow { box-shadow: 0 0 0 2px #4ade80, 0 0 14px #4ade80aa; transition: box-shadow .3s; }
+/* 🧠 สมอง · 🏅 เหรียญ · 📈 วันนี้ */
+.today-box { display: block; margin: 6px 0; padding: 5px 8px; border-radius: 8px; background: rgba(74, 222, 128, .08); color: inherit; }
+.sub-h { display: block; margin-top: 6px; font-size: 12px; font-weight: 700; }
+.badge-box { display: flex; flex-wrap: wrap; gap: 4px; margin: 4px 0; }
+.badge-c { font-size: 10.5px; padding: 2px 8px; border-radius: 10px; border: 1px dashed rgba(255,255,255,.18); opacity: .45; filter: grayscale(1); }
+.badge-c.got { opacity: 1; filter: none; border-style: solid; border-color: #facc15; background: rgba(250, 204, 21, .12); box-shadow: 0 0 8px rgba(250, 204, 21, .25); }
+/* 🔊 เสียงเทียบภาพ */
+.av-row { display: flex; align-items: center; gap: 6px; font-size: 11px; margin: 4px 0 0; color: var(--mute); }
+.av-row button { color: inherit; font-size: 11px; }
+.av-row b { min-width: 52px; text-align: center; color: inherit; }
+.sent-line { display: block; margin: 3px 0; padding: 3px 8px; border-radius: 8px; background: rgba(56, 189, 248, .1); color: #93c5fd; }
+/* เจ้าของ 26 พ.ย. "เอาออก": กล่อง คอร์ดตอนนี้/ถัดไป ในแผง */
+#chordCard { display: none !important; }
+
+/* ⌨️ แชทคำสั่ง Numpad (V5) */
+.np-chat { --npc: #38bdf8; margin: 6px 0 2px; padding: 7px 9px; border-radius: 12px; background: linear-gradient(135deg, color-mix(in srgb, var(--npc) 14%, transparent), rgba(255,255,255,.02)); border: 1px solid color-mix(in srgb, var(--npc) 45%, transparent); box-shadow: 0 0 0 transparent; transition: box-shadow .3s, border-color .3s, background .3s; }
+.np-chat.awake { box-shadow: 0 0 14px color-mix(in srgb, var(--npc) 55%, transparent); }
+.np-head { display: flex; align-items: center; gap: 6px; font-size: 11px; color: var(--mute); }
+.np-mode { flex: none; padding: 1px 8px; border-radius: 9px; font-weight: 700; color: #0b1220; background: var(--npc); }
+.np-hint { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.np-hint b { color: var(--npc); }
+.np-help { color: inherit; font-size: 13px; }
+.np-log { display: flex; flex-direction: column; gap: 2px; margin: 5px 0; max-height: 74px; overflow: auto; font-size: 11.5px; }
+.np-log div { padding: 1px 6px; border-radius: 7px; background: rgba(255,255,255,.04); color: var(--fg, #e5e7eb); }
+.np-log div.me { align-self: flex-end; background: color-mix(in srgb, var(--npc) 22%, transparent); }
+.np-log div.err { color: #fca5a5; }
+.np-in { display: flex; gap: 5px; }
+.np-in input { flex: 1; min-width: 0; padding: 4px 8px; border-radius: 8px; border: 1px solid rgba(255,255,255,.12); background: rgba(0,0,0,.25); color: var(--fg, #e5e7eb); font: 600 12px ui-monospace, Consolas, monospace; }
+.np-in button { color: var(--fg, #e5e7eb); }
+.np-sug { margin-top: 4px; border-radius: 9px; overflow: hidden; border: 1px solid color-mix(in srgb, var(--npc) 40%, transparent); background: rgba(8,12,24,.96); }
+.np-sug button { display: flex; width: 100%; gap: 8px; align-items: center; padding: 4px 8px; border: 0; background: transparent; color: var(--fg, #e5e7eb); font-size: 11.5px; text-align: left; cursor: pointer; }
+.np-sug button b { min-width: 46px; color: var(--npc); font-family: ui-monospace, Consolas, monospace; }
+.np-sug button.on, .np-sug button:hover { background: color-mix(in srgb, var(--npc) 22%, transparent); }
+.np-table { margin-top: 6px; font-size: 11px; max-height: 220px; overflow: auto; }
+.np-table table { width: 100%; border-collapse: collapse; }
+.np-table td, .np-table th { padding: 2px 4px; border-bottom: 1px solid rgba(255,255,255,.06); text-align: left; color: var(--fg, #e5e7eb); }
+.np-table th { color: var(--mute); font-weight: 600; }
+

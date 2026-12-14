@@ -1,0 +1,16 @@
+/* ปรับสำหรับ iPad (แตะด้วยนิ้ว · จอ iPad Pro 11" 1194×834 / 834×1194) */
+html, body { -webkit-tap-highlight-color: transparent; -webkit-text-size-adjust: 100%; overscroll-behavior: none; }
+body { padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
+#app { height: 100dvh; }
+button, .sq, .chip, .seg button, .tab { min-height: 44px; touch-action: manipulation; }
+button { -webkit-user-select: none; user-select: none; }
+input[type=range] { height: 32px; }
+input[type=range]::-webkit-slider-thumb { width: 28px; height: 28px; }
+.seek { height: 22px; border-radius: 11px; }
+.play { width: 72px; height: 72px; font-size: 28px; }
+.drop { padding: 28px 20px; }
+.drop .ipad-tip { color: var(--mute); font-size: 13px; }
+.layout { gap: 16px; padding: 16px 20px; }
+@media (orientation: portrait) { .layout { grid-template-columns: 1fr; } }
+.install-tip { margin: 0 20px 10px; padding: 10px 14px; border-radius: 12px; background: #0f2a33; border: 1px solid #2dd4bf55; color: var(--text); font-size: 14px; display: flex; gap: 10px; align-items: center; }
+.install-tip button { min-height: 36px; padding: 0 12px; border-radius: 9px; border: 1px solid var(--line); background: transparent; color: var(--mute); }

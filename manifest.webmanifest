@@ -1,0 +1,28 @@
+{
+ "name": "Stem Studio · แยกเสียงเพลง",
+ "short_name": "Stem Studio",
+ "lang": "th",
+ "start_url": "./",
+ "scope": "./",
+ "display": "standalone",
+ "orientation": "any",
+ "background_color": "#0b1220",
+ "theme_color": "#0b1220",
+ "icons": [
+  {
+   "src": "icons/180.png",
+   "sizes": "180x180",
+   "type": "image/png"
+  },
+  {
+   "src": "icons/512.png",
+   "sizes": "512x512",
+   "type": "image/png"
+  },
+  {
+   "src": "icons/logo.svg",
+   "sizes": "any",
+   "type": "image/svg+xml"
+  }
+ ]
+}

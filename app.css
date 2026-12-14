@@ -1,0 +1,82 @@
+/* หน้าแอพ Stem Studio — ใช้สีและชิ้นส่วนจาก panel.css ของส่วนเสริม แล้วจัดเป็นสองคอลัมน์ */
+body { background: var(--bg); }
+#app { height: 100vh; border-radius: 0; border: 0; }
+.top { padding: 12px 18px; }
+.brand b { font-size: 17px; }
+.engine-chip { font-size: 12px; padding: 4px 10px; border-radius: 999px; border: 1px solid var(--line); color: var(--mute); background: #0b1220; }
+.engine-chip.ok { color: var(--teal); border-color: #2dd4bf66; }
+.engine-chip.warn { color: var(--amber); border-color: #fbbf2466; }
+.layout { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(320px, 1.1fr) minmax(320px, 1fr); gap: 14px; padding: 14px 18px; overflow: auto; }
+.left, .right { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+@media (max-width: 760px) { .layout { grid-template-columns: 1fr; } }
+
+.drop { border: 2px dashed #2a3a5a; border-radius: 16px; padding: 22px; text-align: center; display: flex; flex-direction: column; gap: 6px; align-items: center; background: var(--bg2); }
+.drop.over { border-color: var(--teal); background: #0f2a33; }
+.drop-ico { font-size: 34px; }
+.drop small { color: var(--mute); }
+.or { color: var(--mute); font-size: 12px; margin-top: 4px; }
+.link-row { display: flex; gap: 6px; width: 100%; max-width: 520px; }
+.link-row input { flex: 1; min-width: 0; padding: 8px 10px; border-radius: 9px; border: 1px solid var(--line); background: #0b1220; color: var(--text); }
+.link-row input:focus { outline: none; border-color: var(--teal); }
+.wide-sq { width: auto !important; padding: 0 14px; color: var(--teal) !important; font-weight: 600; font-size: 13px !important; }
+#linkMsg { max-width: 520px; }
+.primary { background: linear-gradient(135deg, #0d4f45, #173a5a) !important; border-color: var(--teal) !important; font-weight: 600; max-width: 260px; margin-top: 6px; }
+
+.song-title { display: flex; align-items: center; gap: 8px; font-size: 15px; margin-bottom: 8px; }
+.song-title b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.disc { font-size: 22px; display: inline-block; }
+.disc.spin { animation: spin 2.4s linear infinite; }
+.seek { position: relative; height: 14px; border-radius: 7px; background: #24324d; cursor: pointer; margin-top: 10px; overflow: hidden; }
+.seek-done { position: absolute; inset: 0 auto 0 0; background: #2dd4bf33; }
+.seek-pos { position: absolute; inset: 0 auto 0 0; background: linear-gradient(90deg, var(--teal), #60a5fa); border-radius: 7px; }
+.time { display: flex; justify-content: space-between; color: var(--mute); font-size: 12px; margin-top: 4px; }
+.transport { display: flex; justify-content: center; align-items: center; gap: 14px; margin: 10px 0 6px; }
+.play { width: 58px; height: 58px; border-radius: 50%; border: 0; background: var(--teal); color: #052b28; font-size: 22px; font-weight: 700; }
+.play:disabled, .sq:disabled { opacity: .45; cursor: default; }
+.row-btns { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+
+.big-chords .chord-now b { font-size: 44px; }
+.big-chords .chord-next b { font-size: 26px; }
+
+.lib { display: flex; flex-direction: column; gap: 4px; max-height: 220px; overflow: auto; }
+.lib-item { display: flex; align-items: center; gap: 8px; padding: 6px 8px; border-radius: 9px; background: #0b1220; border: 1px solid var(--line); }
+.lib-item b { flex: 1; font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lib-item small { color: var(--mute); }
+.lib-item button { border: 0; background: transparent; color: var(--mute); }
+.lib-item button:hover { color: var(--text); }
+.lib-empty { color: var(--mute); font-size: 12px; }
+
+/* คิวเพลงถัดไป (แบบรายการ "ถัดไป" ของ YouTube) */
+.q-head { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
+.q-head small { color: var(--mute); }
+.q-head .link { margin-left: auto; color: var(--teal); }
+.queue { display: flex; flex-direction: column; gap: 6px; max-height: 300px; overflow: auto; }
+.q-item { display: flex; align-items: center; gap: 10px; padding: 6px; border-radius: 10px; background: #0b1220; border: 1px solid var(--line); }
+.q-item.work { border-color: #fbbf2466; }
+.q-item.ready { border-color: #2dd4bf66; }
+.q-thumb { position: relative; width: 64px; height: 40px; flex: none; border-radius: 7px; overflow: hidden; display: grid; place-items: center;
+  background: linear-gradient(135deg, #173a5a, #3b1d4f); }
+.q-item.ready .q-thumb { background: linear-gradient(135deg, #0d4f45, #173a5a); }
+.q-n { position: absolute; top: 2px; left: 5px; font-size: 10px; color: #ffffffaa; }
+.q-ico { font-size: 17px; }
+.q-item.work .q-ico { animation: spin 2.4s linear infinite; display: inline-block; }
+.q-bar { position: absolute; left: 0; right: 0; bottom: 0; height: 3px; background: #ffffff22; }
+.q-bar i { display: block; height: 100%; background: var(--teal); }
+.q-meta { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.q-meta b { font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.q-meta small { color: var(--mute); font-size: 11.5px; }
+.q-item button { border: 0; background: transparent; color: var(--mute); padding: 4px 6px; }
+.q-item button:hover { color: var(--text); }
+.q-auto { display: flex; gap: 6px; align-items: center; margin-top: 8px; color: var(--mute); font-size: 12.5px; }
+
+/* ดีเจ */
+.dj-decks { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin: 8px 0; }
+.deck { display: flex; flex-direction: column; gap: 2px; padding: 8px; border-radius: 10px; background: #0b1220; border: 1px solid var(--line); min-width: 0; }
+.deck small { color: var(--mute); font-size: 11px; }
+.deck b { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.deck span { color: var(--teal); font: 600 12px ui-monospace, Consolas, monospace; }
+.dj-fader { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; color: var(--mute); font-weight: 600; }
+.dj-track { position: relative; flex: 1; height: 8px; border-radius: 4px; background: linear-gradient(90deg, #2dd4bf55, #f472b655); }
+.dj-track i { position: absolute; top: -5px; width: 14px; height: 18px; margin-left: -7px; border-radius: 4px; background: var(--text); left: 0; transition: left .2s linear; }
+#btnMixNow { color: var(--text); }
+
