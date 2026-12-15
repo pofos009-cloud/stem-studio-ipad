@@ -1,4 +1,4 @@
-// รุ่น iPad YouTube 1.0.6 — สำเนาจาก extension/panel.js (tools/make-ipad-yt.cjs)
+// รุ่น iPad YouTube 1.0.7 — สำเนาจาก extension/panel.js (tools/make-ipad-yt.cjs)
 // แผงควบคุม (หน้าของส่วนเสริมที่ฝังในกรอบบน YouTube) — หน้าจอ + ตัวแยกเสียง + เครื่องเล่น อยู่ที่นี่ทั้งหมด
 import { StemEngine, RATE, QUALITY } from './lib/engine.js'
 import { StemPlayer, EQ_BANDS } from './lib/player.js'
@@ -6626,4 +6626,17 @@ setInterval(() => {
     if (ipadNoStems && S.mode === 'stems') { S.mode = 'karaoke'; refresh(); notice('⚠ 6 แทรคทำให้หน้า YouTube บน iPad เครื่องนี้ดับ (หน่วยความจำไม่พอ) — ใช้คาราโอเกะแทน', false) }
   } catch { /* ยังไม่พร้อม */ }
 }, 1000)
+// กล่องดำ: จดขั้นล่าสุดทุกวิ — หน้าดับแล้วเปิดใหม่ จะบอกว่ารอบก่อนดับตอนไหน (ส่งภาพมาให้ดูได้)
+const IPAD_BUILD = '0.02.07'
+try {
+  const prev = JSON.parse(localStorage.getItem('ipad-box') || 'null')
+  if (prev && prev.on && Date.now() - prev.at < 10 * 60e3) setTimeout(() => notice('🧯 รอบก่อนหน้าดับตอน: ' + prev.kind + ' · ' + prev.phase + ' ' + prev.pct + '%' + (prev.ready ? ' · แยกไปแล้ว ' + prev.ahead + ' วิ' : '') + ' (รุ่น ' + prev.b + ')', true), 3000)
+} catch { /* ไม่เป็นไร */ }
+setInterval(() => {
+  try {
+    const L = engine.load || {}
+    localStorage.setItem('ipad-box', JSON.stringify({ at: Date.now(), b: IPAD_BUILD, on: !!enabled, kind: engine.kind, ready: !!engine.ready, phase: L.phase || '', pct: Math.round((L.got || 0) / Math.max(1, L.total || 1) * 100), ahead: Math.round(engine.aheadSec ? engine.aheadSec() : 0) }))
+  } catch { /* ไม่เป็นไร */ }
+}, 1000)
+setTimeout(() => { try { notice('📱 แผง iPad รุ่น ' + IPAD_BUILD, false) } catch { /* ไม่เป็นไร */ } }, 1500)
 const ipadNoStems = (() => { try { const t = Number(localStorage.getItem('ipad-stems-try2')) || 0; if (t && Date.now() - t > 12 * 3600e3) { localStorage.removeItem('ipad-stems-try2'); return false } return !!t } catch { return false } })()
