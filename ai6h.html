@@ -31,7 +31,7 @@ self.onmessage = async (e) => {
   try {
     const parts = [0].map((i) => '${new URL('./models/', location.href).href}htdemucs6s_' + L + 'h.onnx.part' + i)
     const sizes = (await (await fetch('${new URL('./models/', location.href).href}htdemucs6s_' + L + 'h.json', { cache: 'no-store' })).json()).sizes
-    const total = sizes[0] + sizes[1]
+    const total = sizes.reduce((a, b) => a + b, 0)
     const all = new Uint8Array(total); let off = 0
     for (const u of parts) {
       const r = (await fetch(u)).body.getReader()
