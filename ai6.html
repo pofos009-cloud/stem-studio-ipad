@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ตรวจตัว AI แยกเสียง</title>
+<style>
+  body { font: 17px/1.5 -apple-system, system-ui, sans-serif; background: #0b1220; color: #e5e7eb; padding: 20px; }
+  h1 { font-size: 20px; }
+  .row { padding: 10px 12px; margin: 8px 0; border-radius: 10px; background: #111c2e; }
+  .ok { color: #4ade80; } .bad { color: #f87171; } .wait { color: #facc15; }
+  button { font: inherit; padding: 10px 16px; border-radius: 10px; border: 0; background: #2dd4bf; color: #000; }
+  pre { white-space: pre-wrap; font-size: 13px; color: #9ca3af; max-height: 40vh; overflow: auto; }
+</style>
+</head>
+<body>
+<h1>🐱 ตรวจ AI 6 แทรค (หนักสุด)</h1>
+<div class="row" id="ver"></div>
+<div class="row" id="gpu">การ์ดจอ: กำลังตรวจ…</div>
+<div class="row" id="dec">ตัวถอดเสียง: กำลังตรวจ…</div>
+<div class="row" id="ai">ตัว AI: กด ▶ เพื่อโหลดโมเดล 6 แทรค (216 MB) แล้วเปิดบนการ์ดจอ</div>
+<button id="go">▶ ทดสอบตัว AI</button>
+<pre id="log"></pre>
+<script type="module">
+// ตรวจทีละขั้นด้วยไฟล์ชุดเดียวกับแผงจริง (yt/worker/separator.worker.js) เพื่อหาว่าตัว AI ล้มตรงไหนบน iPad
+const $ = (id) => document.getElementById(id)
+const say = (id, cls, text) => { $(id).className = 'row ' + cls; $(id).textContent = text }
+const log = (s) => { $('log').textContent += s + '\n' }
+const m = navigator.userAgent.match(/Version\/([\d.]+)/)
+$('ver').textContent = 'Safari ' + (m ? m[1] : '?') + ' · ' + navigator.userAgent
+
+;(async () => {
+  if (!navigator.gpu) return say('gpu', 'bad', '❌ การ์ดจอ: ไม่มี navigator.gpu')
+  try {
+    const a = await navigator.gpu.requestAdapter()
+    say('gpu', a ? 'ok' : 'bad', a ? '✅ การ์ดจอ: ' + ((a.info && a.info.vendor) || '') + ' ' + ((a.info && a.info.architecture) || '') : '❌ การ์ดจอ: requestAdapter ได้ค่าว่าง')
+  } catch (e) { say('gpu', 'bad', '❌ การ์ดจอ: ' + e.message) }
+})()
+;(async () => {
+  if (typeof AudioDecoder === 'undefined') return say('dec', 'bad', '❌ ตัวถอดเสียง: ไม่มี AudioDecoder (WebCodecs)')
+  const r = []
+  try { r.push('AAC ' + ((await AudioDecoder.isConfigSupported({ codec: 'mp4a.40.2', sampleRate: 44100, numberOfChannels: 2, description: new Uint8Array([0x12, 0x10]) })).supported ? '✓' : '✗')) } catch (e) { r.push('AAC err') }
+  try { r.push('Opus ' + ((await AudioDecoder.isConfigSupported({ codec: 'opus', sampleRate: 48000, numberOfChannels: 2 })).supported ? '✓' : '✗')) } catch (e) { r.push('Opus err') }
+  say('dec', /AAC ✓/.test(r.join()) ? 'ok' : 'bad', (/AAC ✓/.test(r.join()) ? '✅' : '❌') + ' ตัวถอดเสียง: ' + r.join(' · '))
+})()
+
+$('go').onclick = () => {
+  $('go').disabled = true
+  say('ai', 'wait', '⏳ ตัว AI: กำลังเริ่มเธรด…')
+  let w
+  try { w = new Worker(new URL('./yt/worker/separator.worker.js', location.href), { type: 'module' }) } catch (e) { return say('ai', 'bad', '❌ ตัว AI: เปิดเธรดไม่ได้: ' + e.message) }
+  w.onerror = (e) => { say('ai', 'bad', '❌ ตัว AI: เธรดล้ม: ' + (e.message || 'ไม่ทราบสาเหตุ (มักเป็นไฟล์ ort โหลดไม่ขึ้น)')); log('onerror ' + (e.message || '') + ' ' + (e.filename || '') + ':' + (e.lineno || '')) }
+  let lastPct = -1
+  w.onmessage = (e) => {
+    const d = e.data || {}
+    if (d.type === 'progress') {
+      const pct = Math.round(d.got / Math.max(1, d.total) * 100)
+      if (pct !== lastPct) { lastPct = pct; say('ai', 'wait', '⏳ ตัว AI: ' + (d.phase === 'compile' ? 'กำลังเปิดโมเดลบนการ์ดจอ…' : 'โหลดโมเดล ' + pct + '%')) }
+      return
+    }
+    log(JSON.stringify(d).slice(0, 300))
+    if (d.type === 'ready') say('ai', d.backend === 'webgpu' ? 'ok' : 'bad', (d.backend === 'webgpu' ? '✅' : '⚠') + ' ตัว AI พร้อม: ' + d.backend + " · 1 ช่วง (7.8 วิ) ใช้ " + (d.warmMs/1000).toFixed(1) + " วิ" + (d.cacheMode ? ' · ' + d.cacheMode : ''))
+    else if (d.type === 'nogpu') say('ai', 'bad', '❌ ตัว AI: การ์ดจอใช้ไม่ได้: ' + d.msg)
+    else if (d.type === 'error') say('ai', 'bad', '❌ ตัว AI: ' + d.msg)
+  }
+  w.postMessage({ type: "init", kind: "stems" })
+}
+</script>
+</body>
+</html>
