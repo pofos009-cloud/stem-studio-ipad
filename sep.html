@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>แยกเสียงเพลง (iPad)</title>
+<style>
+  body { font: 17px/1.5 -apple-system, system-ui, sans-serif; background: #0b1220; color: #e5e7eb; padding: 20px; max-width: 720px; margin: auto; }
+  h1 { font-size: 22px; margin: 0 0 12px; }
+  .box { padding: 14px; margin: 10px 0; border-radius: 12px; background: #111c2e; }
+  .ok { color: #4ade80; } .bad { color: #f87171; } .wait { color: #facc15; }
+  button, .file { font: inherit; padding: 12px 18px; border-radius: 12px; border: 0; background: #2dd4bf; color: #000; font-weight: 600; display: inline-block; }
+  button:disabled { opacity: .4; }
+  .file input { display: none; }
+  .bar { height: 10px; background: #1f2a3d; border-radius: 6px; overflow: hidden; margin-top: 8px; }
+  .bar i { display: block; height: 100%; width: 0; background: #2dd4bf; }
+  .row { display: flex; align-items: center; gap: 12px; margin: 10px 0; }
+  .row label { width: 92px; }
+  .row input[type=range] { flex: 1; height: 30px; }
+  .row b { width: 46px; text-align: right; font-weight: 500; color: #9ca3af; }
+  .chips button { background: #1f2a3d; color: #e5e7eb; margin: 4px 4px 4px 0; padding: 10px 14px; }
+  #seek { width: 100%; height: 30px; }
+  small { color: #9ca3af; }
+</style>
+</head>
+<body>
+<h1>🎤 แยกเสียงเพลง <small>(หน้าแยก ไม่อยู่ใน YouTube)</small></h1>
+
+<div class="box">
+  <label class="file">📂 เลือกไฟล์เพลง<input id="pick" type="file" accept="audio/*,video/*,.mp3,.m4a,.wav,.mp4,.aac,.flac"></label>
+  <div id="st" style="margin-top:10px">เลือกเพลงจากแอปไฟล์ (mp3 / m4a / wav / mp4)</div>
+  <div class="bar"><i id="bar"></i></div>
+  <small id="info"></small>
+</div>
+
+<div class="box" id="player" hidden>
+  <div class="chips">
+    <button data-p="kara">🎤 คาราโอเกะ (ไม่มีเสียงร้อง)</button>
+    <button data-p="voc">🗣 เสียงร้องล้วน</button>
+    <button data-p="all">🎵 ต้นฉบับ</button>
+  </div>
+  <div id="sliders"></div>
+  <div class="row"><button id="play">▶ เล่น</button><small id="time">0:00</small></div>
+  <input id="seek" type="range" min="0" max="1000" value="0">
+</div>
+
+<script type="module">
+const $ = (id) => document.getElementById(id)
+const NAMES = [['drums', '🥁 กลอง'], ['bass', '🎸 เบส'], ['other', '🎹 อื่นๆ'], ['vocals', '🗣 เสียงร้อง'], ['guitar', '🎸 กีตาร์'], ['piano', '🎹 เปียโน']]
+const gains = [1, 1, 1, 1, 1, 1]
+const say = (cls, t) => { $('st').className = cls; $('st').textContent = t }
+const fmt = (s) => Math.floor(s / 60) + ':' + String(Math.floor(s % 60)).padStart(2, '0')
+let ctx = null, node = null, total = 0, playing = false
+
+for (let i = 0; i < 6; i++) {
+  const r = document.createElement('div')
+  r.className = 'row'
+  r.innerHTML = '<label>' + NAMES[i][1] + '</label><input type="range" min="0" max="100" value="100"><b>100%</b>'
+  const inp = r.querySelector('input'), b = r.querySelector('b')
+  inp.oninput = () => { gains[i] = inp.value / 100; b.textContent = inp.value + '%'; if (node) node.port.postMessage({ gains }) }
+  $('sliders').appendChild(r)
+}
+const setAll = (v) => {
+  document.querySelectorAll('#sliders input').forEach((inp, i) => { inp.value = Math.round(v[i] * 100); gains[i] = v[i]; inp.nextElementSibling.textContent = inp.value + '%' })
+  if (node) node.port.postMessage({ gains })
+}
+document.querySelectorAll('.chips button').forEach((b) => b.onclick = () => {
+  const p = b.dataset.p
+  setAll(p === 'kara' ? [1, 1, 1, 0, 1, 1] : p === 'voc' ? [0, 0, 0, 1, 0, 0] : [1, 1, 1, 1, 1, 1])
+})
+
+$('pick').onchange = async () => {
+  const f = $('pick').files[0]
+  if (!f) return
+  $('player').hidden = true
+  if (node) { node.port.postMessage({ play: false }); playing = false }
+  try {
+    // ต้องสร้างเสียงตอนผู้ใช้แตะ (Safari) → สร้างเลยตอนเลือกไฟล์
+    if (!ctx) {
+      ctx = new AudioContext({ sampleRate: 44100 })
+      await ctx.audioWorklet.addModule(new URL('./sep-mixer.js', location.href))
+      node = new AudioWorkletNode(ctx, 'sep-mixer', { numberOfInputs: 0, outputChannelCount: [2] })
+      node.connect(ctx.destination)
+      node.port.onmessage = (e) => {
+        const d = e.data
+        if (!total) return
+        $('time').textContent = fmt(d.pos / 44100) + ' / ' + fmt(total / 44100)
+        if (!seeking) $('seek').value = Math.round(d.pos / total * 1000)
+        if (d.end && playing) { playing = false; node.port.postMessage({ play: false }); $('play').textContent = '▶ เล่น' }
+      }
+    }
+    say('wait', '⏳ อ่านไฟล์…')
+    const buf = await f.arrayBuffer()
+    const off = new OfflineAudioContext(2, 44100, 44100)
+    const ab = await off.decodeAudioData(buf) // แปลงเป็น 44.1 kHz ให้เลย
+    const L = new Float32Array(ab.getChannelData(0))
+    const R = new Float32Array(ab.numberOfChannels > 1 ? ab.getChannelData(1) : ab.getChannelData(0))
+    const sec = L.length / 44100
+    $('info').textContent = f.name + ' · ' + fmt(sec)
+    say('wait', '⏳ โหลดโมเดล AI (ครั้งแรก 180 MB)…')
+    const w = new Worker(new URL('./sep-worker.js', location.href), { type: 'module' })
+    w.onerror = (e) => say('bad', '❌ เธรดล้ม: ' + (e.message || ''))
+    w.onmessage = (e) => {
+      const d = e.data
+      if (d.t === 'load') { $('bar').style.width = Math.round(d.p * 100) + '%'; say('wait', '⏳ โหลดโมเดล ' + Math.round(d.p * 100) + '%') }
+      else if (d.t === 'msg') say('wait', '⏳ ' + d.s)
+      else if (d.t === 'prog') {
+        $('bar').style.width = Math.round(d.k / d.n * 100) + '%'
+        say('wait', '⏳ แยกเสียงแล้ว ' + fmt(d.sec) + ' / ' + fmt(sec) + ' · เร็ว ' + d.speed.toFixed(1) + '× เวลาจริง')
+        $('info').textContent = f.name + ' · ช่วงละ ' + d.gpuMs + ' ms'
+      } else if (d.t === 'err') { say('bad', '❌ ' + d.s); w.terminate() }
+      else if (d.t === 'done') {
+        w.terminate()
+        total = d.out[0].length
+        node.port.postMessage({ tracks: d.out }, d.out.map((a) => a.buffer))
+        node.port.postMessage({ gains })
+        say('ok', '✅ แยกเสร็จแล้ว — กด ▶ เล่น แล้วลองปุ่มคาราโอเกะ')
+        $('player').hidden = false
+      }
+    }
+    w.postMessage({ L, R }, [L.buffer, R.buffer])
+  } catch (err) {
+    say('bad', '❌ ' + ((err && err.message) || err))
+  }
+}
+
+$('play').onclick = async () => {
+  if (!node) return
+  await ctx.resume()
+  playing = !playing
+  node.port.postMessage({ play: playing })
+  $('play').textContent = playing ? '⏸ หยุด' : '▶ เล่น'
+}
+let seeking = false
+$('seek').oninput = () => { seeking = true }
+$('seek').onchange = () => { seeking = false; if (node && total) node.port.postMessage({ seek: $('seek').value / 1000 * total }) }
+</script>
+</body>
+</html>
