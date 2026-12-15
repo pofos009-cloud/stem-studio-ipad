@@ -1,4 +1,4 @@
-// รุ่น iPad YouTube 1.0.7 — สำเนาจาก extension/panel.js (tools/make-ipad-yt.cjs)
+// รุ่น iPad YouTube 1.0.8 — สำเนาจาก extension/panel.js (tools/make-ipad-yt.cjs)
 // แผงควบคุม (หน้าของส่วนเสริมที่ฝังในกรอบบน YouTube) — หน้าจอ + ตัวแยกเสียง + เครื่องเล่น อยู่ที่นี่ทั้งหมด
 import { StemEngine, RATE, QUALITY } from './lib/engine.js'
 import { StemPlayer, EQ_BANDS } from './lib/player.js'
@@ -6604,6 +6604,11 @@ function ipadClamp(v) {
   v.lyrics = false
   v.chords = false
   if (v.level === 'fine') v.level = 'auto'
+  // iPad แยกได้ราว 1.6 เท่าเวลาจริงเท่านั้น (ภาพวิดีโอแย่งการ์ดจอ) → หยุดวิดีโอรอให้แยกล่วงหน้าก่อน แล้วค่อยเล่น · ไม่ทันก็หยุดรอ ไม่ตกไปโหมดเบา
+  v.prepWait = true
+  v.whenLate = 'wait'
+  v.noAutoPause = 1
+  v.lowSpec2 = 1
   if (v.quality === 'fine' || v.quality === 'max') v.quality = 'light'
   return v
 }
@@ -6615,9 +6620,10 @@ setInterval(() => {
   try {
     if (enabled && !ipadCap) { ipadCap = true; toParent({ type: 'quality', q: 'tiny' }) }
     else if (!enabled && ipadCap) { ipadCap = false; toParent({ type: 'quality', q: 'restore' }) }
+    if (!S.prepWait || S.whenLate !== 'wait') { S.prepWait = true; S.whenLate = 'wait'; refresh() } // iPad: รอแยกล่วงหน้าเสมอ
     const warming = enabled && !S.light && !engine.ready
     if (warming && !ipadHold) { ipadHold = true; toParent({ type: 'pause' }) }
-    else if (!warming && ipadHold) { ipadHold = false; if (enabled) toParent({ type: 'resume' }) }
+    else if (!warming && ipadHold) { ipadHold = false; if (enabled && !S.prepWait) toParent({ type: 'resume' }) } // รอแยกล่วงหน้า = ให้แผงสั่งเล่นเอง (เดิมสั่งเล่นทันทีจน AI แยกไม่ทัน)
     // กันล้มซ้ำ: เปิด 6 แทรคแล้วหน้าดับก่อนพร้อม → รอบหน้าไม่ให้เปิด 6 แทรคอีก 12 ชม. (กลับไปคาราโอเกะ)
     if (enabled && !S.light && engine.kind === 'stems') {
       if (!engine.ready) { if (!localStorage.getItem('ipad-stems-try2')) localStorage.setItem('ipad-stems-try2', String(Date.now())) }
@@ -6627,7 +6633,7 @@ setInterval(() => {
   } catch { /* ยังไม่พร้อม */ }
 }, 1000)
 // กล่องดำ: จดขั้นล่าสุดทุกวิ — หน้าดับแล้วเปิดใหม่ จะบอกว่ารอบก่อนดับตอนไหน (ส่งภาพมาให้ดูได้)
-const IPAD_BUILD = '0.02.07'
+const IPAD_BUILD = '0.02.08'
 try {
   const prev = JSON.parse(localStorage.getItem('ipad-box') || 'null')
   if (prev && prev.on && Date.now() - prev.at < 10 * 60e3) setTimeout(() => notice('🧯 รอบก่อนหน้าดับตอน: ' + prev.kind + ' · ' + prev.phase + ' ' + prev.pct + '%' + (prev.ready ? ' · แยกไปแล้ว ' + prev.ahead + ' วิ' : '') + ' (รุ่น ' + prev.b + ')', true), 3000)
