@@ -1,4 +1,4 @@
-// รุ่น iPad YouTube 1.0.17 — สำเนาจาก extension/panel.js (tools/make-ipad-yt.cjs)
+// รุ่น iPad YouTube 1.0.18 — สำเนาจาก extension/panel.js (tools/make-ipad-yt.cjs)
 // แผงควบคุม (หน้าของส่วนเสริมที่ฝังในกรอบบน YouTube) — หน้าจอ + ตัวแยกเสียง + เครื่องเล่น อยู่ที่นี่ทั้งหมด
 import { StemEngine, RATE, QUALITY } from './lib/engine.js'
 import { StemPlayer, EQ_BANDS } from './lib/player.js'
@@ -6636,7 +6636,7 @@ setInterval(() => {
   } catch { /* ยังไม่พร้อม */ }
 }, 1000)
 // กล่องดำ: จดขั้นล่าสุดทุกวิ — หน้าดับแล้วเปิดใหม่ จะบอกว่ารอบก่อนดับตอนไหน (ส่งภาพมาให้ดูได้)
-const IPAD_BUILD = '0.02.17'
+const IPAD_BUILD = '0.02.18'
 // 📜 บันทึกบนจอ (iPad ไม่มีหน้าต่างตรวจโค้ด): ข้อความระบบ + สถานะ AI ที่เปลี่ยน · เก็บข้ามการดับ · แคปจอส่งให้ดูได้
 const ipadLogBuf = (() => { try { return JSON.parse(localStorage.getItem('ipad-log') || '[]') } catch { return [] } })()
 if (ipadLogBuf.length) ipadLogBuf.push('──── เปิดแผงใหม่ ────')
@@ -6669,6 +6669,56 @@ setInterval(() => {
   } catch (e) { ipadLog('log err ' + e.message) }
 }, 1000)
 ipadLog('📱 แผง iPad รุ่น ' + IPAD_BUILD)
+// ปุ่ม 🧪: ทดสอบตัว AI ในหน้า YouTube ตรงนี้เลย (ไม่ผ่านระบบแยกเสียง) — บอกได้ว่าการ์ดจอหลุดเพราะหน้า YouTube หรือเพราะระบบในแผง
+const ipadTestBtn = document.createElement('button')
+ipadTestBtn.textContent = '🧪 ทดสอบ AI ในหน้านี้'
+ipadTestBtn.style.cssText = 'position:fixed;right:6px;bottom:40%;z-index:100000;font:600 13px system-ui;padding:8px 10px;border-radius:10px;border:0;background:#f59e0b;color:#000'
+document.body.appendChild(ipadTestBtn)
+ipadTestBtn.onclick = async () => {
+  if (enabled) { try { await togglePower() } catch { /* ไม่เป็นไร */ } }
+  try { await engine.stopWorkers() } catch { /* ไม่เป็นไร */ }
+  ipadTestBtn.disabled = true
+  const base = new URL('../', location.href).href
+  const src = [
+    "import * as ort from '" + base + "yt/vendor/ort.webgpu.min.mjs'",
+    "ort.env.wasm.wasmPaths = '" + base + "yt/vendor/'",
+    'ort.env.wasm.numThreads = 1',
+    'self.onmessage = async (e) => {',
+    '  const { file, opt, disp } = e.data, post = (m) => self.postMessage(m), L = 114660',
+    '  try {',
+    "    const sizes = (await (await fetch('" + base + "models/' + file + '.json', { cache: 'no-store' })).json()).sizes",
+    '    const all = new Uint8Array(sizes.reduce((a, b) => a + b, 0)); let off = 0',
+    '    for (let i = 0; i < sizes.length; i++) { const b = new Uint8Array(await (await fetch(\'' + base + "models/' + file + '.onnx.part' + i)).arrayBuffer()); all.set(b, off); off += b.length }",
+    "    post({ s: 'โหลดแล้ว ' + Math.round(off / 1048576) + ' MB · เปิดบนการ์ดจอ' })",
+    "    const o = { executionProviders: [{ name: 'webgpu', storageBufferCacheMode: 'lazyRelease', defaultBufferCacheMode: 'lazyRelease' }], graphOptimizationLevel: opt, enableCpuMemArena: false, enableMemPattern: false }",
+    "    if (disp) o.extra = { 'ep.webgpuexecutionprovider.maxNumPendingDispatches': String(disp) }",
+    '    const sess = await ort.InferenceSession.create(all, o)',
+    "    try { const d = ort.env.webgpu.device; if (d && d.lost) d.lost.then((i) => post({ s: '🔴 การ์ดจอหลุด: ' + (i && i.message) })) } catch {}",
+    '    const mix = new Float32Array(2 * L); for (let i = 0; i < 2 * L; i++) mix[i] = 0.3 * Math.sin(i * 0.031) + 0.05 * Math.sin(i * 0.7)',
+    '    for (let k = 0; k < 10; k++) {',
+    '      const t0 = performance.now()',
+    "      const out = await sess.run({ mix: new ort.Tensor('float32', mix, [1, 2, L]) })",
+    '      for (const t of Object.values(out)) { await t.getData(); t.dispose() }',
+    "      post({ s: 'รอบ ' + (k + 1) + '/10: ' + Math.round(performance.now() - t0) + ' ms' })",
+    '    }',
+    '    post({ done: 1 })',
+    "  } catch (err) { post({ s: '❌ ' + String(err && err.message || err).replace(/\\/mnt\\/[^ ]*onnxruntime\\//g, '').slice(-240), done: 1 }) }",
+    '}',
+  ].join('\n')
+  const run = (cfg, name) => new Promise((res) => {
+    ipadLog('🧪 ' + name + ' เริ่ม')
+    const w = new Worker(URL.createObjectURL(new Blob([src], { type: 'text/javascript' })), { type: 'module' })
+    const end = () => { try { w.terminate() } catch { /* ไม่เป็นไร */ } res() }
+    w.onerror = (e) => { ipadLog('🧪 ' + name + ' เธรดล้ม ' + (e.message || '')); end() }
+    w.onmessage = (e) => { if (e.data.s) ipadLog('🧪 ' + name + ' ' + e.data.s); if (e.data.done) end() }
+    w.postMessage(cfg)
+  })
+  await run({ file: 'htdemucs6s_114660', opt: 'all' }, 'A(32บิต)')
+  await run({ file: 'htdemucs6s_114660h', opt: 'disabled', disp: 1 }, 'B(16บิต)')
+  ipadLog('🧪 จบการทดสอบ')
+  ipadTestBtn.disabled = false
+}
+
 // การ์ดจอหลุด/โหลดไม่สำเร็จ/แยกช่วงพัง → ปิดเธรด AI แล้วเปิดใหม่เอง (ได้การ์ดจอชุดใหม่) · ที่แยกไว้แล้วยังอยู่ แยกต่อจากเดิม
 let ipadRunFail = 0, ipadRetryAt = 0, ipadRetries = []
 { const w0 = engine.onWarn; engine.onWarn = (m) => { if (/แยกเสียงช่วงหนึ่งไม่สำเร็จ/.test(String(m))) ipadRunFail++; return w0(m) } }
