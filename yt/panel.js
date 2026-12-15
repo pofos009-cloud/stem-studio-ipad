@@ -1,4 +1,4 @@
-// รุ่น iPad YouTube 1.0.8 — สำเนาจาก extension/panel.js (tools/make-ipad-yt.cjs)
+// รุ่น iPad YouTube 1.0.10 — สำเนาจาก extension/panel.js (tools/make-ipad-yt.cjs)
 // แผงควบคุม (หน้าของส่วนเสริมที่ฝังในกรอบบน YouTube) — หน้าจอ + ตัวแยกเสียง + เครื่องเล่น อยู่ที่นี่ทั้งหมด
 import { StemEngine, RATE, QUALITY } from './lib/engine.js'
 import { StemPlayer, EQ_BANDS } from './lib/player.js'
@@ -6633,7 +6633,34 @@ setInterval(() => {
   } catch { /* ยังไม่พร้อม */ }
 }, 1000)
 // กล่องดำ: จดขั้นล่าสุดทุกวิ — หน้าดับแล้วเปิดใหม่ จะบอกว่ารอบก่อนดับตอนไหน (ส่งภาพมาให้ดูได้)
-const IPAD_BUILD = '0.02.08'
+const IPAD_BUILD = '0.02.10'
+// 📜 บันทึกบนจอ (iPad ไม่มีหน้าต่างตรวจโค้ด): ข้อความระบบ + สถานะ AI ที่เปลี่ยน · เก็บข้ามการดับ · แคปจอส่งให้ดูได้
+const ipadLogBuf = (() => { try { return JSON.parse(localStorage.getItem('ipad-log') || '[]') } catch { return [] } })()
+if (ipadLogBuf.length) ipadLogBuf.push('──── เปิดแผงใหม่ ────')
+const ipadLogEl = document.createElement('div')
+ipadLogEl.style.cssText = 'position:fixed;left:4px;right:4px;bottom:4px;max-height:38%;overflow:auto;z-index:99999;background:rgba(0,0,0,.82);color:#9fe;font:11px/1.35 ui-monospace,Menlo,monospace;padding:6px;border-radius:8px;white-space:pre-wrap'
+document.body.appendChild(ipadLogEl)
+function ipadLog(m) {
+  const d = new Date(), hh = String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0') + ':' + String(d.getSeconds()).padStart(2, '0')
+  ipadLogBuf.push(hh + ' ' + String(m).slice(0, 160))
+  while (ipadLogBuf.length > 60) ipadLogBuf.shift()
+  try { localStorage.setItem('ipad-log', JSON.stringify(ipadLogBuf)) } catch { /* ไม่เป็นไร */ }
+  ipadLogEl.textContent = ipadLogBuf.slice(-18).join('\n')
+  ipadLogEl.scrollTop = 1e9
+}
+ipadLogEl.textContent = ipadLogBuf.slice(-18).join('\n')
+{ const n0 = notice; notice = (m, e) => { ipadLog((e ? '⚠ ' : '· ') + m); return n0(m, e) } }
+{ const d0 = docNote; docNote = (m) => { ipadLog('🩺 ' + m); return d0(m) } }
+let ipadSnap = ''
+setInterval(() => {
+  try {
+    const L = engine.load || {}
+    const st = vstate || {}
+    const snap = 'on=' + (enabled ? 1 : 0) + ' light=' + (S.light ? 1 : 0) + ' lv=' + S.level + ' auto=' + (S.autoLight ? 1 : 0) + ' kind=' + engine.kind + ' sep=' + (engine.sep ? 1 : 0) + ' ready=' + (engine.ready ? 1 : 0) + ' phase=' + (L.phase || '-') + ' play=' + playState + ' paused=' + (st.paused ? 1 : 0)
+    if (snap !== ipadSnap) { ipadSnap = snap; ipadLog('◆ ' + snap) }
+  } catch (e) { ipadLog('log err ' + e.message) }
+}, 1000)
+ipadLog('📱 แผง iPad รุ่น ' + IPAD_BUILD)
 try {
   const prev = JSON.parse(localStorage.getItem('ipad-box') || 'null')
   if (prev && prev.on && Date.now() - prev.at < 10 * 60e3) setTimeout(() => notice('🧯 รอบก่อนหน้าดับตอน: ' + prev.kind + ' · ' + prev.phase + ' ' + prev.pct + '%' + (prev.ready ? ' · แยกไปแล้ว ' + prev.ahead + ' วิ' : '') + ' (รุ่น ' + prev.b + ')', true), 3000)
