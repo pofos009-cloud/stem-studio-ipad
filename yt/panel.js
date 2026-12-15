@@ -1,4 +1,4 @@
-// รุ่น iPad YouTube 1.0.1 — สำเนาจาก extension/panel.js (tools/make-ipad-yt.cjs)
+// รุ่น iPad YouTube 1.0.3 — สำเนาจาก extension/panel.js (tools/make-ipad-yt.cjs)
 // แผงควบคุม (หน้าของส่วนเสริมที่ฝังในกรอบบน YouTube) — หน้าจอ + ตัวแยกเสียง + เครื่องเล่น อยู่ที่นี่ทั้งหมด
 import { StemEngine, RATE, QUALITY } from './lib/engine.js'
 import { StemPlayer, EQ_BANDS } from './lib/player.js'
@@ -91,7 +91,7 @@ const store = {
         const r = await chrome.storage.local.get('settings')
         return r.settings || null
       }
-      return JSON.parse(localStorage.getItem('stem-settings') || 'null')
+      return ipadClamp(JSON.parse(localStorage.getItem('stem-settings') || 'null'))
     } catch { return null }
   },
   save(v) {
@@ -102,7 +102,7 @@ const store = {
   },
 }
 
-let S = structuredClone(DEFAULTS)
+let S = ipadClamp(structuredClone(DEFAULTS))
 let saveTimer = null
 const save = () => { clearTimeout(saveTimer); saveTimer = setTimeout(() => store.save(S), 300) }
 
@@ -6592,3 +6592,26 @@ try {
   npPaint(); setTimeout(npLight, 1500)
 } catch { /* แผงจำลอง */ }
 
+
+// ---------- รุ่น iPad: ประหยัดหน่วยความจำ (ทดสอบ 15 ธ.ค.: iPad Pro 11 M1 เปิด AI ในหน้า YouTube แล้ว Safari ปิดหน้าเอง) ----------
+function ipadClamp(v) {
+  if (!v) return v
+  v.mode = 'karaoke' // 6 แทรค (216 MB) หนักเกินสำหรับหน้า YouTube บน iPad
+  v.karaokeModel = 'small'
+  v.keepAll = false
+  v.fullSong = false // ไม่เก็บเสียงที่แยกแล้วทั้งเพลงไว้ในหน่วยความจำ
+  v.webAuto = false // ไม่เปิดหน้าคอร์ดเอง
+  v.lyrics = false
+  v.chords = false
+  if (v.level === 'fine') v.level = 'auto'
+  if (v.quality === 'fine' || v.quality === 'max') v.quality = 'light'
+  return v
+}
+// เปิดแยกเสียงอยู่ = ลดวิดีโอ YouTube เป็น 360p (ภาพใช้หน่วยความจำน้อยลง เสียงไม่เปลี่ยน) · ปิดแล้วคืนเป็นอัตโนมัติ
+let ipadCap = false
+setInterval(() => {
+  try {
+    if (enabled && !ipadCap) { ipadCap = true; toParent({ type: 'quality', q: 'medium' }) }
+    else if (!enabled && ipadCap) { ipadCap = false; toParent({ type: 'quality', q: 'restore' }) }
+  } catch { /* ยังไม่พร้อม */ }
+}, 2000)

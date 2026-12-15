@@ -72,7 +72,7 @@ export class Ingest {
     s.bytes = (s.bytes || 0) + bytes.length
     this.rxBytes = (this.rxBytes || 0) + bytes.length // ไบต์ที่โหลดจากเน็ตสะสม (ช่องความเร็วโหลด)
     // คลิปยาว: เก็บก้อนแรก (หัวไฟล์) + ล่าสุดไม่เกิน 16 MB — ไม่ให้ RAM โตตามความยาวคลิป และถอดรหัสซ้ำไม่ต้องแกะทั้งคลิป
-    while (s.bytes > 16 * 1048576 && s.chunks.length > 2) {
+    while (s.bytes > 6 * 1048576 && s.chunks.length > 2) {
       const old = s.chunks.splice(1, 1)[0]
       if (old.bytes) s.bytes -= old.bytes.length
     }
