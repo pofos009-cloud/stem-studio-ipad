@@ -160,6 +160,7 @@ export class StemEngine {
     } else if (m.type === 'gpulost') {
       // การ์ดจอรีเซ็ต (จอดำแวบ) → พัก AI ทั้งรอบนี้ ใช้แบบเบาแทน · ปิด/เปิดระบบใหม่ค่อยลองการ์ดจออีกครั้ง
       this.gpuLostAt = Date.now()
+      try { this.onWarn('การ์ดจอหลุด: ' + (m.msg || '?')) } catch { /* ไม่เป็นไร */ }
       this.noGpu = 'การ์ดจอรีเซ็ต/จอดำแวบ — พัก AI ไว้ก่อนเพื่อไม่ให้จอดำซ้ำ'
       this.load.phase = 'nogpu'
       this.stopWorkers()

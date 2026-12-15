@@ -9,7 +9,7 @@ import { MDX, mdxSpec, mdxVocals } from '../lib/mdx.js'
 
 const MODELS = {
   karaoke: 'https://huggingface.co/seanghay/uvr_models/resolve/main/Kim_Vocal_2.onnx', // iPad: โหลดตรงจาก Hugging Face
-  stems: new URL('../../models/htdemucs6s_114660.json', import.meta.url).href, // iPad: ช่วงสั้น แบ่งไฟล์
+  stems: new URL('../../models/htdemucs6s_114660h.json', import.meta.url).href, // iPad: ช่วงสั้น แบ่งไฟล์
 }
 const SEG = 114660
 let runner = null // { run(feeds: {ชื่อ: {data, dims}}) → Promise<{ชื่อ: Float32Array}>, release() }
@@ -91,7 +91,7 @@ async function webgpuRunner(msg, post, noGraph) {
   let bytes = await fetchModel(MODELS[kind], post)
   post({ type: 'progress', got: bytes.length, total: bytes.length, phase: 'compile' })
   // ไม่จองหน่วยความจำเผื่อ (arena / memory pattern) — เครื่อง RAM น้อย ใช้เท่าที่จำเป็นพอ
-  const opts = (ep) => ({ executionProviders: [ep], graphOptimizationLevel: 'all', enableCpuMemArena: false, enableMemPattern: false })
+  const opts = (ep) => ({ executionProviders: [ep], graphOptimizationLevel: kind === 'stems' ? 'disabled' : 'all', enableCpuMemArena: false, enableMemPattern: false })
   // การ์ดจอ: คืนบัฟเฟอร์หลังรันแต่ละรอบ (lazyRelease) — วัดแล้ว (11 พ.ย.) Kim_Vocal_2 ค้าง ~1,030 MB แทน 1,840 MB ของค่าเดิม
   // ห้ามใช้ 'disabled': onnxruntime-web 1.31.1 พัง ("Buffer used in submit while destroyed") แยกเสียงไม่ได้เลย
   const mode = msg.gpuCache || 'lazyRelease' // 14 พ.ย. ลอง 'simple' กับ 6 แทรคแล้ว ช้ากว่า (การ์ดจอ 6.5 วิ/ช่วง เทียบ 2.8 วิ) จึงคงไว้

@@ -1,4 +1,4 @@
-// รุ่น iPad YouTube 1.0.10 — สำเนาจาก extension/panel.js (tools/make-ipad-yt.cjs)
+// รุ่น iPad YouTube 1.0.11 — สำเนาจาก extension/panel.js (tools/make-ipad-yt.cjs)
 // แผงควบคุม (หน้าของส่วนเสริมที่ฝังในกรอบบน YouTube) — หน้าจอ + ตัวแยกเสียง + เครื่องเล่น อยู่ที่นี่ทั้งหมด
 import { StemEngine, RATE, QUALITY } from './lib/engine.js'
 import { StemPlayer, EQ_BANDS } from './lib/player.js'
@@ -6596,8 +6596,8 @@ try {
 // ---------- รุ่น iPad: ประหยัดหน่วยความจำ (ทดสอบ 15 ธ.ค.: iPad Pro 11 M1 เปิด AI ในหน้า YouTube แล้ว Safari ปิดหน้าเอง) ----------
 function ipadClamp(v) {
   if (!v) return v
-  v.mode = 'karaoke' // 6 แทรค (216 MB) หนักเกินสำหรับหน้า YouTube บน iPad
-  v.karaokeModel = 'small'
+  // คาราโอเกะบน iPad ใช้โมเดล 6 แทรคช่วงสั้นแทน MDX (MDX ใช้การ์ดจอ ~1.3 GB → การ์ดจอรีเซ็ตในหน้า YouTube · 6 แทรคช่วงสั้น ~0.8 GB)
+  v.karaokeModel = 'big'
   v.keepAll = false
   v.fullSong = false // ไม่เก็บเสียงที่แยกแล้วทั้งเพลงไว้ในหน่วยความจำ
   v.webAuto = false // ไม่เปิดหน้าคอร์ดเอง
@@ -6633,7 +6633,7 @@ setInterval(() => {
   } catch { /* ยังไม่พร้อม */ }
 }, 1000)
 // กล่องดำ: จดขั้นล่าสุดทุกวิ — หน้าดับแล้วเปิดใหม่ จะบอกว่ารอบก่อนดับตอนไหน (ส่งภาพมาให้ดูได้)
-const IPAD_BUILD = '0.02.10'
+const IPAD_BUILD = '0.02.11'
 // 📜 บันทึกบนจอ (iPad ไม่มีหน้าต่างตรวจโค้ด): ข้อความระบบ + สถานะ AI ที่เปลี่ยน · เก็บข้ามการดับ · แคปจอส่งให้ดูได้
 const ipadLogBuf = (() => { try { return JSON.parse(localStorage.getItem('ipad-log') || '[]') } catch { return [] } })()
 if (ipadLogBuf.length) ipadLogBuf.push('──── เปิดแผงใหม่ ────')
@@ -6672,4 +6672,4 @@ setInterval(() => {
   } catch { /* ไม่เป็นไร */ }
 }, 1000)
 setTimeout(() => { try { notice('📱 แผง iPad รุ่น ' + IPAD_BUILD, false) } catch { /* ไม่เป็นไร */ } }, 1500)
-const ipadNoStems = (() => { try { const t = Number(localStorage.getItem('ipad-stems-try2')) || 0; if (t && Date.now() - t > 12 * 3600e3) { localStorage.removeItem('ipad-stems-try2'); return false } return !!t } catch { return false } })()
+const ipadNoStems = false && (() => { try { const t = Number(localStorage.getItem('ipad-stems-try2')) || 0; if (t && Date.now() - t > 12 * 3600e3) { localStorage.removeItem('ipad-stems-try2'); return false } return !!t } catch { return false } })()
