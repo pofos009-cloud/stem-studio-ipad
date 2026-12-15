@@ -1,4 +1,4 @@
-// รุ่น iPad YouTube 1.0.16 — สำเนาจาก extension/panel.js (tools/make-ipad-yt.cjs)
+// รุ่น iPad YouTube 1.0.17 — สำเนาจาก extension/panel.js (tools/make-ipad-yt.cjs)
 // แผงควบคุม (หน้าของส่วนเสริมที่ฝังในกรอบบน YouTube) — หน้าจอ + ตัวแยกเสียง + เครื่องเล่น อยู่ที่นี่ทั้งหมด
 import { StemEngine, RATE, QUALITY } from './lib/engine.js'
 import { StemPlayer, EQ_BANDS } from './lib/player.js'
@@ -6636,7 +6636,7 @@ setInterval(() => {
   } catch { /* ยังไม่พร้อม */ }
 }, 1000)
 // กล่องดำ: จดขั้นล่าสุดทุกวิ — หน้าดับแล้วเปิดใหม่ จะบอกว่ารอบก่อนดับตอนไหน (ส่งภาพมาให้ดูได้)
-const IPAD_BUILD = '0.02.16'
+const IPAD_BUILD = '0.02.17'
 // 📜 บันทึกบนจอ (iPad ไม่มีหน้าต่างตรวจโค้ด): ข้อความระบบ + สถานะ AI ที่เปลี่ยน · เก็บข้ามการดับ · แคปจอส่งให้ดูได้
 const ipadLogBuf = (() => { try { return JSON.parse(localStorage.getItem('ipad-log') || '[]') } catch { return [] } })()
 if (ipadLogBuf.length) ipadLogBuf.push('──── เปิดแผงใหม่ ────')
@@ -6669,6 +6669,22 @@ setInterval(() => {
   } catch (e) { ipadLog('log err ' + e.message) }
 }, 1000)
 ipadLog('📱 แผง iPad รุ่น ' + IPAD_BUILD)
+// การ์ดจอหลุด/โหลดไม่สำเร็จ/แยกช่วงพัง → ปิดเธรด AI แล้วเปิดใหม่เอง (ได้การ์ดจอชุดใหม่) · ที่แยกไว้แล้วยังอยู่ แยกต่อจากเดิม
+let ipadRunFail = 0, ipadRetryAt = 0, ipadRetries = []
+{ const w0 = engine.onWarn; engine.onWarn = (m) => { if (/แยกเสียงช่วงหนึ่งไม่สำเร็จ/.test(String(m))) ipadRunFail++; return w0(m) } }
+setInterval(async () => {
+  try {
+    if (!enabled) { ipadRunFail = 0; return }
+    const bad = engine.noGpu ? 'การ์ดจอหลุด' : engine.load && engine.load.phase === 'error' ? 'โหลดโมเดลพัง' : ipadRunFail >= 2 ? 'แยกช่วงพัง ' + ipadRunFail + ' ครั้ง' : ''
+    if (!bad || Date.now() - ipadRetryAt < 4000) return
+    ipadRetries = ipadRetries.filter((t) => Date.now() - t < 10 * 60e3)
+    if (ipadRetries.length >= 8) { if (ipadRetries.length === 8) { ipadRetries.push(Date.now()); ipadLog('⛔ ลอง AI ใหม่ครบ 8 ครั้งใน 10 นาทีแล้ว — หยุดก่อน (ปิด Safari แล้วเปิดใหม่)') } return }
+    ipadRetryAt = Date.now(); ipadRetries.push(ipadRetryAt); ipadRunFail = 0
+    ipadLog('🔁 ' + bad + ' → เปิด AI ใหม่ (ครั้งที่ ' + ipadRetries.length + ')')
+    await engine.stopWorkers()
+    engine.boot()
+  } catch (e) { ipadLog('🔁 err ' + e.message) }
+}, 1000)
 // ทุก 5 วิ: ความเร็วต่อช่วง (ช้าตรงไหน) + แยกล่วงหน้ากี่วิ
 setInterval(() => {
   try {
