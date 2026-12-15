@@ -1,4 +1,4 @@
-// รุ่น iPad YouTube 1.0.23 — สำเนาจาก extension/panel.js (tools/make-ipad-yt.cjs)
+// รุ่น iPad YouTube 1.0.24 — สำเนาจาก extension/panel.js (tools/make-ipad-yt.cjs)
 // แผงควบคุม (หน้าของส่วนเสริมที่ฝังในกรอบบน YouTube) — หน้าจอ + ตัวแยกเสียง + เครื่องเล่น อยู่ที่นี่ทั้งหมด
 import { StemEngine, RATE, QUALITY } from './lib/engine.js'
 import { StemPlayer, EQ_BANDS } from './lib/player.js'
@@ -6620,8 +6620,7 @@ function ipadClamp(v) {
 let ipadCap = false, ipadHold = false
 setInterval(() => {
   try {
-    if (enabled && !ipadCap) { ipadCap = true; toParent({ type: 'quality', q: 'tiny' }) }
-    else if (!enabled && ipadCap) { ipadCap = false; toParent({ type: 'quality', q: 'restore' }) }
+    // (เลิกบังคับ 144p: เปลี่ยนความละเอียดกลางเพลงบน iPad อาจทำให้ YouTube สร้างสายวิดีโอใหม่ = ผลแยกเก่าถูกทิ้ง)
     if (S.level !== 'auto' || S.autoLight || S.light) { S.autoLight = false; try { setLevel('auto') } catch { S.level = 'auto' } ipadLog('🚫 ปิดโหมดเบา — ใช้ AI อย่างเดียว') }
     if (S.light || S.startMode !== 'smooth') { S.light = false; S.autoLight = false; S.startMode = 'smooth'; try { refresh() } catch { /* ไม่เป็นไร */ } }
     if (S.level === 'fine') { try { setLevel('auto') } catch { S.level = 'auto' } ipadLog('💎 ละเอียดหนักเกินสำหรับ iPad — ใช้อัตโนมัติ') }
@@ -6638,7 +6637,7 @@ setInterval(() => {
   } catch { /* ยังไม่พร้อม */ }
 }, 1000)
 // กล่องดำ: จดขั้นล่าสุดทุกวิ — หน้าดับแล้วเปิดใหม่ จะบอกว่ารอบก่อนดับตอนไหน (ส่งภาพมาให้ดูได้)
-const IPAD_BUILD = '0.02.23'
+const IPAD_BUILD = '0.02.24'
 // 📜 บันทึกบนจอ (iPad ไม่มีหน้าต่างตรวจโค้ด): ข้อความระบบ + สถานะ AI ที่เปลี่ยน · เก็บข้ามการดับ · แคปจอส่งให้ดูได้
 const ipadLogBuf = (() => { try { return JSON.parse(localStorage.getItem('ipad-log') || '[]') } catch { return [] } })()
 if (ipadLogBuf.length) ipadLogBuf.push('──── เปิดแผงใหม่ ────')
