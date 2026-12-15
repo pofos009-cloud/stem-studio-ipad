@@ -1,4 +1,4 @@
-// รุ่น iPad YouTube 1.0.13 — สำเนาจาก extension/panel.js (tools/make-ipad-yt.cjs)
+// รุ่น iPad YouTube 1.0.14 — สำเนาจาก extension/panel.js (tools/make-ipad-yt.cjs)
 // แผงควบคุม (หน้าของส่วนเสริมที่ฝังในกรอบบน YouTube) — หน้าจอ + ตัวแยกเสียง + เครื่องเล่น อยู่ที่นี่ทั้งหมด
 import { StemEngine, RATE, QUALITY } from './lib/engine.js'
 import { StemPlayer, EQ_BANDS } from './lib/player.js'
@@ -6620,6 +6620,7 @@ setInterval(() => {
   try {
     if (enabled && !ipadCap) { ipadCap = true; toParent({ type: 'quality', q: 'tiny' }) }
     else if (!enabled && ipadCap) { ipadCap = false; toParent({ type: 'quality', q: 'restore' }) }
+    if (S.level === 'fine') { try { setLevel('auto') } catch { S.level = 'auto' } ipadLog('💎 ละเอียดหนักเกินสำหรับ iPad — ใช้อัตโนมัติ') }
     if (!S.prepWait || S.whenLate !== 'wait') { S.prepWait = true; S.whenLate = 'wait'; refresh() } // iPad: รอแยกล่วงหน้าเสมอ
     const warming = enabled && !S.light && !engine.ready
     if (warming && !ipadHold) { ipadHold = true; toParent({ type: 'pause' }) }
@@ -6633,22 +6634,27 @@ setInterval(() => {
   } catch { /* ยังไม่พร้อม */ }
 }, 1000)
 // กล่องดำ: จดขั้นล่าสุดทุกวิ — หน้าดับแล้วเปิดใหม่ จะบอกว่ารอบก่อนดับตอนไหน (ส่งภาพมาให้ดูได้)
-const IPAD_BUILD = '0.02.13'
+const IPAD_BUILD = '0.02.14'
 // 📜 บันทึกบนจอ (iPad ไม่มีหน้าต่างตรวจโค้ด): ข้อความระบบ + สถานะ AI ที่เปลี่ยน · เก็บข้ามการดับ · แคปจอส่งให้ดูได้
 const ipadLogBuf = (() => { try { return JSON.parse(localStorage.getItem('ipad-log') || '[]') } catch { return [] } })()
 if (ipadLogBuf.length) ipadLogBuf.push('──── เปิดแผงใหม่ ────')
 const ipadLogEl = document.createElement('div')
 ipadLogEl.style.cssText = 'position:fixed;left:4px;right:4px;bottom:4px;max-height:38%;overflow:auto;z-index:99999;background:rgba(0,0,0,.82);color:#9fe;font:11px/1.35 ui-monospace,Menlo,monospace;padding:6px;border-radius:8px;white-space:pre-wrap'
 document.body.appendChild(ipadLogEl)
+let ipadLast = '', ipadLastAt = 0
 function ipadLog(m) {
+  m = String(m)
+  if (m === ipadLast && Date.now() - ipadLastAt < 60000) return // ข้อความเดิมซ้ำ = ไม่ต้องเขียนทับบันทึก
+  ipadLast = m; ipadLastAt = Date.now()
+  if (/การ์ดจอหลุด:/.test(m)) { try { localStorage.setItem('ipad-gpu-why', new Date().toLocaleTimeString() + ' ' + m) } catch { /* ไม่เป็นไร */ } }
   const d = new Date(), hh = String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0') + ':' + String(d.getSeconds()).padStart(2, '0')
   ipadLogBuf.push(hh + ' ' + String(m).slice(0, 160))
   while (ipadLogBuf.length > 60) ipadLogBuf.shift()
   try { localStorage.setItem('ipad-log', JSON.stringify(ipadLogBuf)) } catch { /* ไม่เป็นไร */ }
-  ipadLogEl.textContent = ipadLogBuf.slice(-18).join('\n')
+  ipadLogEl.textContent = (() => { let w = ''; try { w = localStorage.getItem('ipad-gpu-why') || '' } catch { /* ไม่เป็นไร */ } return (w ? '🔴 ' + w + '\n' : '') + ipadLogBuf.slice(-16).join('\n') })()
   ipadLogEl.scrollTop = 1e9
 }
-ipadLogEl.textContent = ipadLogBuf.slice(-18).join('\n')
+ipadLogEl.textContent = (() => { let w = ''; try { w = localStorage.getItem('ipad-gpu-why') || '' } catch { /* ไม่เป็นไร */ } return (w ? '🔴 ' + w + '\n' : '') + ipadLogBuf.slice(-16).join('\n') })()
 { const n0 = notice; notice = (m, e) => { ipadLog((e ? '⚠ ' : '· ') + m); return n0(m, e) } }
 { const d0 = docNote; docNote = (m) => { ipadLog('🩺 ' + m); return d0(m) } }
 let ipadSnap = ''
