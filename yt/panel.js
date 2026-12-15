@@ -1,4 +1,4 @@
-// รุ่น iPad YouTube 1.0.14 — สำเนาจาก extension/panel.js (tools/make-ipad-yt.cjs)
+// รุ่น iPad YouTube 1.0.15 — สำเนาจาก extension/panel.js (tools/make-ipad-yt.cjs)
 // แผงควบคุม (หน้าของส่วนเสริมที่ฝังในกรอบบน YouTube) — หน้าจอ + ตัวแยกเสียง + เครื่องเล่น อยู่ที่นี่ทั้งหมด
 import { StemEngine, RATE, QUALITY } from './lib/engine.js'
 import { StemPlayer, EQ_BANDS } from './lib/player.js'
@@ -6634,7 +6634,7 @@ setInterval(() => {
   } catch { /* ยังไม่พร้อม */ }
 }, 1000)
 // กล่องดำ: จดขั้นล่าสุดทุกวิ — หน้าดับแล้วเปิดใหม่ จะบอกว่ารอบก่อนดับตอนไหน (ส่งภาพมาให้ดูได้)
-const IPAD_BUILD = '0.02.14'
+const IPAD_BUILD = '0.02.15'
 // 📜 บันทึกบนจอ (iPad ไม่มีหน้าต่างตรวจโค้ด): ข้อความระบบ + สถานะ AI ที่เปลี่ยน · เก็บข้ามการดับ · แคปจอส่งให้ดูได้
 const ipadLogBuf = (() => { try { return JSON.parse(localStorage.getItem('ipad-log') || '[]') } catch { return [] } })()
 if (ipadLogBuf.length) ipadLogBuf.push('──── เปิดแผงใหม่ ────')
@@ -6648,7 +6648,7 @@ function ipadLog(m) {
   ipadLast = m; ipadLastAt = Date.now()
   if (/การ์ดจอหลุด:/.test(m)) { try { localStorage.setItem('ipad-gpu-why', new Date().toLocaleTimeString() + ' ' + m) } catch { /* ไม่เป็นไร */ } }
   const d = new Date(), hh = String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0') + ':' + String(d.getSeconds()).padStart(2, '0')
-  ipadLogBuf.push(hh + ' ' + String(m).slice(0, 160))
+  ipadLogBuf.push(hh + ' ' + String(m).slice(0, 320))
   while (ipadLogBuf.length > 60) ipadLogBuf.shift()
   try { localStorage.setItem('ipad-log', JSON.stringify(ipadLogBuf)) } catch { /* ไม่เป็นไร */ }
   ipadLogEl.textContent = (() => { let w = ''; try { w = localStorage.getItem('ipad-gpu-why') || '' } catch { /* ไม่เป็นไร */ } return (w ? '🔴 ' + w + '\n' : '') + ipadLogBuf.slice(-16).join('\n') })()

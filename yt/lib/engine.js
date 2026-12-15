@@ -214,7 +214,7 @@ export class StemEngine {
       const [g, k] = m.id.split(':').map(Number)
       if (g === this.gen) this.planner.cancel(k)
       this.holdUntil = performance.now() + 1500 // เว้นจังหวะก่อนลองใหม่ ไม่ส่งรัว
-      this.onWarn('แยกเสียงช่วงหนึ่งไม่สำเร็จ: ' + String(m.msg).slice(0, 120))
+      this.onWarn('แยกเสียงช่วงหนึ่งไม่สำเร็จ: ' + String(m.msg).replace(/\/mnt\/[^ ]*onnxruntime\//g, '').slice(-260))
     }
   }
 
