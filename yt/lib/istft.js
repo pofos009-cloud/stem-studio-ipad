@@ -5,7 +5,7 @@
 export const N_FFT = 4096
 export const HOP = 1024
 export const FREQS = 2049
-export const SEG = 343980 // ความยาวช่วงที่โมเดลรับ (7.8 วิ ที่ 44.1 kHz)
+export const SEG = 114660 // iPad: ช่วงสั้น 2.6 วิ // ความยาวช่วงที่โมเดลรับ (7.8 วิ ที่ 44.1 kHz)
 export const STEMS = ['drums', 'bass', 'other', 'vocals', 'guitar', 'piano']
 
 /** FFT เชิงซ้อนขนาดคงที่ (ยกกำลังสอง) แบบวนซ้ำ — คำนวณตารางไว้ล่วงหน้า */

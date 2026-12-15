@@ -9,9 +9,9 @@ import { MDX, mdxSpec, mdxVocals } from '../lib/mdx.js'
 
 const MODELS = {
   karaoke: 'https://huggingface.co/seanghay/uvr_models/resolve/main/Kim_Vocal_2.onnx', // iPad: โหลดตรงจาก Hugging Face
-  stems: 'https://huggingface.co/yanivbl/stem-splitter-htdemucs-6s/resolve/main/htdemucs_6s_core.onnx',
+  stems: new URL('../../models/htdemucs6s_114660.json', import.meta.url).href, // iPad: ช่วงสั้น แบ่งไฟล์
 }
-const SEG = 343980
+const SEG = 114660
 let runner = null // { run(feeds: {ชื่อ: {data, dims}}) → Promise<{ชื่อ: Float32Array}>, release() }
 let backend = ''
 let kind = 'stems'
@@ -22,6 +22,26 @@ ort.env.wasm.numThreads = 1 // หน้าในกรอบ YouTube ไม่�
 ort.env.webgpu.powerPreference = 'high-performance'
 
 async function fetchModel(url, post) {
+  if (url.endsWith('.json')) { // ไฟล์แบ่งหลายส่วน: อ่านขนาดจากไฟล์บอก แล้วเขียนต่อกันลงก้อนเดียว (ไม่ใช้ RAM 2 เท่า)
+    const sizes = (await (await fetch(url, { cache: 'no-store' })).json()).sizes
+    const total = sizes.reduce((a, b) => a + b, 0)
+    const all = new Uint8Array(total)
+    let off = 0
+    for (let i = 0; i < sizes.length; i++) {
+      const res = await fetch(url.replace(/.json$/, '.onnx.part' + i))
+      if (!res.ok) throw new Error('โหลดไฟล์โมเดลไม่ได้ (' + res.status + ')')
+      const reader = res.body.getReader()
+      for (;;) {
+        const { done, value } = await reader.read()
+        if (done) break
+        if (off + value.length > total) throw new Error('ไฟล์โมเดลใหญ่กว่าที่แจ้ง')
+        all.set(value, off); off += value.length
+        post({ type: 'progress', got: off, total })
+      }
+    }
+    if (off !== total) throw new Error('ไฟล์โมเดลไม่ครบ')
+    return all
+  }
   const res = await fetch(url)
   if (!res.ok) throw new Error('โหลดไฟล์โมเดลไม่ได้ (' + res.status + ')')
   const total = Number(res.headers.get('content-length')) || 0
@@ -119,7 +139,7 @@ async function webgpuRunner(msg, post, noGraph) {
 }
 
 // ขนาดเอาต์พุตของโมเดล (คงที่) — ใช้ถ้า outputMetadata ไม่บอก
-const OUT_DIMS = { output: [1, 4, 3072, 256], '/Pad_2_output_0': [1, 6, 2, 2, 2049, 340], '/Add_4_output_0': [1, 6, 2, 343980] }
+const OUT_DIMS = { output: [1, 4, 3072, 256], '/Pad_2_output_0': [1, 6, 2, 2, 2049, 116], '/Add_4_output_0': [1, 6, 2, 114660] }
 
 /** ตัวรันแบบ graph capture: อินพุต/เอาต์พุตอยู่บนบัฟเฟอร์การ์ดจอตายตัว (จองครั้งเดียว ใช้ซ้ำทุกช่วง) */
 function graphRunner(session, gpuInfo) {

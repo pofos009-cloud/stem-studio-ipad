@@ -1,4 +1,4 @@
-// รุ่น iPad YouTube 1.0.5 — สำเนาจาก extension/panel.js (tools/make-ipad-yt.cjs)
+// รุ่น iPad YouTube 1.0.6 — สำเนาจาก extension/panel.js (tools/make-ipad-yt.cjs)
 // แผงควบคุม (หน้าของส่วนเสริมที่ฝังในกรอบบน YouTube) — หน้าจอ + ตัวแยกเสียง + เครื่องเล่น อยู่ที่นี่ทั้งหมด
 import { StemEngine, RATE, QUALITY } from './lib/engine.js'
 import { StemPlayer, EQ_BANDS } from './lib/player.js'
@@ -6620,10 +6620,10 @@ setInterval(() => {
     else if (!warming && ipadHold) { ipadHold = false; if (enabled) toParent({ type: 'resume' }) }
     // กันล้มซ้ำ: เปิด 6 แทรคแล้วหน้าดับก่อนพร้อม → รอบหน้าไม่ให้เปิด 6 แทรคอีก 12 ชม. (กลับไปคาราโอเกะ)
     if (enabled && !S.light && engine.kind === 'stems') {
-      if (!engine.ready) { if (!localStorage.getItem('ipad-stems-try')) localStorage.setItem('ipad-stems-try', String(Date.now())) }
-      else localStorage.removeItem('ipad-stems-try')
+      if (!engine.ready) { if (!localStorage.getItem('ipad-stems-try2')) localStorage.setItem('ipad-stems-try2', String(Date.now())) }
+      else localStorage.removeItem('ipad-stems-try2')
     }
     if (ipadNoStems && S.mode === 'stems') { S.mode = 'karaoke'; refresh(); notice('⚠ 6 แทรคทำให้หน้า YouTube บน iPad เครื่องนี้ดับ (หน่วยความจำไม่พอ) — ใช้คาราโอเกะแทน', false) }
   } catch { /* ยังไม่พร้อม */ }
 }, 1000)
-const ipadNoStems = (() => { try { const t = Number(localStorage.getItem('ipad-stems-try')) || 0; if (t && Date.now() - t > 12 * 3600e3) { localStorage.removeItem('ipad-stems-try'); return false } return !!t } catch { return false } })()
+const ipadNoStems = (() => { try { const t = Number(localStorage.getItem('ipad-stems-try2')) || 0; if (t && Date.now() - t > 12 * 3600e3) { localStorage.removeItem('ipad-stems-try2'); return false } return !!t } catch { return false } })()
