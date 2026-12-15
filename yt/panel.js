@@ -1,4 +1,4 @@
-// รุ่น iPad YouTube 1.0.22 — สำเนาจาก extension/panel.js (tools/make-ipad-yt.cjs)
+// รุ่น iPad YouTube 1.0.23 — สำเนาจาก extension/panel.js (tools/make-ipad-yt.cjs)
 // แผงควบคุม (หน้าของส่วนเสริมที่ฝังในกรอบบน YouTube) — หน้าจอ + ตัวแยกเสียง + เครื่องเล่น อยู่ที่นี่ทั้งหมด
 import { StemEngine, RATE, QUALITY } from './lib/engine.js'
 import { StemPlayer, EQ_BANDS } from './lib/player.js'
@@ -6638,7 +6638,7 @@ setInterval(() => {
   } catch { /* ยังไม่พร้อม */ }
 }, 1000)
 // กล่องดำ: จดขั้นล่าสุดทุกวิ — หน้าดับแล้วเปิดใหม่ จะบอกว่ารอบก่อนดับตอนไหน (ส่งภาพมาให้ดูได้)
-const IPAD_BUILD = '0.02.22'
+const IPAD_BUILD = '0.02.23'
 // 📜 บันทึกบนจอ (iPad ไม่มีหน้าต่างตรวจโค้ด): ข้อความระบบ + สถานะ AI ที่เปลี่ยน · เก็บข้ามการดับ · แคปจอส่งให้ดูได้
 const ipadLogBuf = (() => { try { return JSON.parse(localStorage.getItem('ipad-log') || '[]') } catch { return [] } })()
 if (ipadLogBuf.length) ipadLogBuf.push('──── เปิดแผงใหม่ ────')
@@ -6671,6 +6671,32 @@ setInterval(() => {
   } catch (e) { ipadLog('log err ' + e.message) }
 }, 1000)
 ipadLog('📱 แผง iPad รุ่น ' + IPAD_BUILD)
+// ตรวจ: ผลแยกเสียงถูกทิ้งไหม (ตั้งค่า/เพลงเปลี่ยนจนนับรอบใหม่) — บันทึกทุกครั้งที่เริ่มนับใหม่ และผลที่ทิ้ง/เขียน
+{
+  const r0 = engine.resetStems.bind(engine)
+  engine.resetStems = () => {
+    let who = ''
+    try { who = (new Error().stack || '').split('\n').slice(2, 4).map((l) => l.replace(/^.*\/(\w+\.js):(\d+):\d+.*$/, '$1:$2').trim()).join(' < ') } catch { /* ไม่เป็นไร */ }
+    ipadLog('🔄 เริ่มนับใหม่ gen ' + engine.gen + '→' + (engine.gen + 1) + ' จาก ' + who)
+    return r0()
+  }
+  let drop = 0, wrote = 0, lastRep = 0
+  const f0 = engine.fromIst.bind(engine)
+  engine.fromIst = (m) => {
+    const g = Number(String(m.id).split(':')[0])
+    if (g !== engine.gen) drop++
+    else wrote++
+    const r = f0(m)
+    if (Date.now() - lastRep > 4000) {
+      lastRep = Date.now()
+      let reach = -1
+      try { reach = Math.round(engine.stems.reach(Math.round(engine.playSec * 44100)) / 44100 - engine.playSec) } catch { /* ไม่เป็นไร */ }
+      ipadLog('📦 ผลแยก: เขียน ' + wrote + ' · ทิ้ง ' + drop + ' · gen ' + engine.gen + ' · ล่วงหน้า ' + reach + ' วิ · เล่นที่ ' + Math.round(engine.playSec) + ' วิ')
+    }
+    return r
+  }
+}
+
 { const st = document.createElement('style'); st.textContent = '[data-v=light],[data-v=fine],label:has(> input[value=fast]),#whenLate option[value=light]{display:none!important}'; document.head.appendChild(st) }
 // ปุ่ม 🧪: ทดสอบตัว AI ในหน้า YouTube ตรงนี้เลย (ไม่ผ่านระบบแยกเสียง) — บอกได้ว่าการ์ดจอหลุดเพราะหน้า YouTube หรือเพราะระบบในแผง
 const ipadTestBtn = document.createElement('button')
