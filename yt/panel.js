@@ -1,4 +1,4 @@
-// รุ่น iPad YouTube 1.0.15 — สำเนาจาก extension/panel.js (tools/make-ipad-yt.cjs)
+// รุ่น iPad YouTube 1.0.16 — สำเนาจาก extension/panel.js (tools/make-ipad-yt.cjs)
 // แผงควบคุม (หน้าของส่วนเสริมที่ฝังในกรอบบน YouTube) — หน้าจอ + ตัวแยกเสียง + เครื่องเล่น อยู่ที่นี่ทั้งหมด
 import { StemEngine, RATE, QUALITY } from './lib/engine.js'
 import { StemPlayer, EQ_BANDS } from './lib/player.js'
@@ -2160,12 +2160,12 @@ let noGpuShown = false
 let pageVer = 0 // รุ่นสคริปต์ในหน้า YouTube (0 = ยังไม่ตอบ = ตัวเก่า)
 /** ต้องใช้สายโหมดเบาในหน้าไหม: โหมดเบาล้วน หรือโหมดผสม (AI + โหมดเบาคั่นตอน AI ไม่ทัน) */
 /** ⚡ เล่นเลย มีเสียงตลอด (ไม่หยุด/ไม่ปิดเสียง/ไม่ตัดไปเพลงคั่นเอง) */
-const noMuteStart = () => S.startMode === 'fast'
+const noMuteStart = () => false
 let lv1Since = 0
 let smoothWaited = null // เพลงที่ 🧊 รอไปแล้ว 1 รอบ → ช่วงที่ AI ไม่ทัน ห้ามหยุดวิดีโอรอซ้ำ (ใช้เสียงต้นฉบับแทน)
 const lateLight = () => S.whenLate === 'light' || noMuteStart() || (smoothWaited && vstate && smoothWaited === vstate.vid) // AI ไม่ทัน → เสียงจาก YouTube คั่น
 const lateWait = () => S.whenLate === 'wait' && !noMuteStart() && !(smoothWaited && vstate && smoothWaited === vstate.vid) // AI ไม่ทัน → หยุดวิดีโอรอ (⚡ ไม่หยุดเด็ดขาด)
-const lightWanted = () => enabled && (S.light || lateLight() || !!engine.noGpu)
+const lightWanted = () => false
 function sendLight(force) {
   // ระดับเสียงร้องของโหมดเบา: คาราโอเกะใช้แถบเสียงร้อง · 6 แทรคใช้ระดับแทรคเสียงร้อง
   const vocals = S.mode === 'karaoke' ? S.karaoke.vocals : Math.round(stemGains()[STEMS.indexOf('vocals')] * 100)
@@ -6604,6 +6604,7 @@ function ipadClamp(v) {
   v.lyrics = false
   v.chords = false
   if (v.level === 'fine') v.level = 'auto'
+  v.light = false; v.autoLight = false; v.startMode = 'smooth' // iPad: ไม่ใช้โหมดเบา · โหลดก่อนค่อยเล่น
   // iPad แยกได้ราว 1.6 เท่าเวลาจริงเท่านั้น (ภาพวิดีโอแย่งการ์ดจอ) → หยุดวิดีโอรอให้แยกล่วงหน้าก่อน แล้วค่อยเล่น · ไม่ทันก็หยุดรอ ไม่ตกไปโหมดเบา
   v.prepWait = true
   v.whenLate = 'wait'
@@ -6620,6 +6621,7 @@ setInterval(() => {
   try {
     if (enabled && !ipadCap) { ipadCap = true; toParent({ type: 'quality', q: 'tiny' }) }
     else if (!enabled && ipadCap) { ipadCap = false; toParent({ type: 'quality', q: 'restore' }) }
+    if (S.light || S.startMode !== 'smooth') { S.light = false; S.autoLight = false; S.startMode = 'smooth'; try { refresh() } catch { /* ไม่เป็นไร */ } }
     if (S.level === 'fine') { try { setLevel('auto') } catch { S.level = 'auto' } ipadLog('💎 ละเอียดหนักเกินสำหรับ iPad — ใช้อัตโนมัติ') }
     if (!S.prepWait || S.whenLate !== 'wait') { S.prepWait = true; S.whenLate = 'wait'; refresh() } // iPad: รอแยกล่วงหน้าเสมอ
     const warming = enabled && !S.light && !engine.ready
@@ -6634,7 +6636,7 @@ setInterval(() => {
   } catch { /* ยังไม่พร้อม */ }
 }, 1000)
 // กล่องดำ: จดขั้นล่าสุดทุกวิ — หน้าดับแล้วเปิดใหม่ จะบอกว่ารอบก่อนดับตอนไหน (ส่งภาพมาให้ดูได้)
-const IPAD_BUILD = '0.02.15'
+const IPAD_BUILD = '0.02.16'
 // 📜 บันทึกบนจอ (iPad ไม่มีหน้าต่างตรวจโค้ด): ข้อความระบบ + สถานะ AI ที่เปลี่ยน · เก็บข้ามการดับ · แคปจอส่งให้ดูได้
 const ipadLogBuf = (() => { try { return JSON.parse(localStorage.getItem('ipad-log') || '[]') } catch { return [] } })()
 if (ipadLogBuf.length) ipadLogBuf.push('──── เปิดแผงใหม่ ────')
