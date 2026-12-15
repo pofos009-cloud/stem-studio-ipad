@@ -1,4 +1,4 @@
-// รุ่น iPad YouTube 1.0.21 — สำเนาจาก extension/panel.js (tools/make-ipad-yt.cjs)
+// รุ่น iPad YouTube 1.0.22 — สำเนาจาก extension/panel.js (tools/make-ipad-yt.cjs)
 // แผงควบคุม (หน้าของส่วนเสริมที่ฝังในกรอบบน YouTube) — หน้าจอ + ตัวแยกเสียง + เครื่องเล่น อยู่ที่นี่ทั้งหมด
 import { StemEngine, RATE, QUALITY } from './lib/engine.js'
 import { StemPlayer, EQ_BANDS } from './lib/player.js'
@@ -6638,7 +6638,7 @@ setInterval(() => {
   } catch { /* ยังไม่พร้อม */ }
 }, 1000)
 // กล่องดำ: จดขั้นล่าสุดทุกวิ — หน้าดับแล้วเปิดใหม่ จะบอกว่ารอบก่อนดับตอนไหน (ส่งภาพมาให้ดูได้)
-const IPAD_BUILD = '0.02.21'
+const IPAD_BUILD = '0.02.22'
 // 📜 บันทึกบนจอ (iPad ไม่มีหน้าต่างตรวจโค้ด): ข้อความระบบ + สถานะ AI ที่เปลี่ยน · เก็บข้ามการดับ · แคปจอส่งให้ดูได้
 const ipadLogBuf = (() => { try { return JSON.parse(localStorage.getItem('ipad-log') || '[]') } catch { return [] } })()
 if (ipadLogBuf.length) ipadLogBuf.push('──── เปิดแผงใหม่ ────')

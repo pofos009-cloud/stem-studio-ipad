@@ -9,7 +9,7 @@ import { MDX, mdxSpec, mdxVocals } from '../lib/mdx.js'
 
 const MODELS = {
   karaoke: 'https://huggingface.co/seanghay/uvr_models/resolve/main/Kim_Vocal_2.onnx', // iPad: โหลดตรงจาก Hugging Face
-  stems: new URL('../../models/htdemucs6s_114660.json', import.meta.url).href, // iPad: ช่วงสั้น แบ่งไฟล์
+  stems: new URL('../../models/htdemucs6s_114660f.json', import.meta.url).href, // iPad: ช่วงสั้น แบ่งไฟล์
 }
 const SEG = 114660
 let runner = null // { run(feeds: {ชื่อ: {data, dims}}) → Promise<{ชื่อ: Float32Array}>, release() }
