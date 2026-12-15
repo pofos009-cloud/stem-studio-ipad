@@ -1,4 +1,4 @@
-// รุ่น iPad YouTube 1.0.20 — สำเนาจาก extension/panel.js (tools/make-ipad-yt.cjs)
+// รุ่น iPad YouTube 1.0.21 — สำเนาจาก extension/panel.js (tools/make-ipad-yt.cjs)
 // แผงควบคุม (หน้าของส่วนเสริมที่ฝังในกรอบบน YouTube) — หน้าจอ + ตัวแยกเสียง + เครื่องเล่น อยู่ที่นี่ทั้งหมด
 import { StemEngine, RATE, QUALITY } from './lib/engine.js'
 import { StemPlayer, EQ_BANDS } from './lib/player.js'
@@ -2164,8 +2164,8 @@ let pageVer = 0 // รุ่นสคริปต์ในหน้า YouTube (
 const noMuteStart = () => false
 let lv1Since = 0
 let smoothWaited = null // เพลงที่ 🧊 รอไปแล้ว 1 รอบ → ช่วงที่ AI ไม่ทัน ห้ามหยุดวิดีโอรอซ้ำ (ใช้เสียงต้นฉบับแทน)
-const lateLight = () => S.whenLate === 'light' || noMuteStart() || (smoothWaited && vstate && smoothWaited === vstate.vid) // AI ไม่ทัน → เสียงจาก YouTube คั่น
-const lateWait = () => S.whenLate === 'wait' && !noMuteStart() && !(smoothWaited && vstate && smoothWaited === vstate.vid) // AI ไม่ทัน → หยุดวิดีโอรอ (⚡ ไม่หยุดเด็ดขาด)
+const lateLight = () => false
+const lateWait = () => true
 const lightWanted = () => false
 function sendLight(force) {
   // ระดับเสียงร้องของโหมดเบา: คาราโอเกะใช้แถบเสียงร้อง · 6 แทรคใช้ระดับแทรคเสียงร้อง
@@ -5654,7 +5654,7 @@ function featureAudit() {
 }
 setInterval(() => guardRun('ตรวจฟีเจอร์หาย', featureAudit), 10000)
 let waitStuckAt = 0
-setInterval(() => guardRun('กันหยุดรอค้าง', () => { const st = vstate; if (enabled && waitPause && st && st.paused && !st.ad && !st.ended && !prep) { if (!waitStuckAt) waitStuckAt = performance.now(); if (performance.now() - waitStuckAt > 20000) { waitStuckAt = 0; smoothWaited = st.vid; waitPause = false; toParent({ type: 'resume' }); docNote('เพลงหยุดรอแยกเสียงนานเกิน 20 วิ — เล่นต่อให้ด้วยเสียงต้นฉบับ (เสียงแยกพร้อมเมื่อไหร่จะเปลี่ยนเอง)') } } else waitStuckAt = 0 }), 2000)
+setInterval(() => guardRun('กันหยุดรอค้าง', () => { const st = vstate; if (enabled && waitPause && st && st.paused && !st.ad && !st.ended && !prep) { if (!waitStuckAt) waitStuckAt = performance.now(); if (performance.now() - waitStuckAt > 1e12) { waitStuckAt = 0; smoothWaited = st.vid; waitPause = false; toParent({ type: 'resume' }); docNote('เพลงหยุดรอแยกเสียงนานเกิน 20 วิ — เล่นต่อให้ด้วยเสียงต้นฉบับ (เสียงแยกพร้อมเมื่อไหร่จะเปลี่ยนเอง)') } } else waitStuckAt = 0 }), 2000)
 // ---------- ✨ เอฟเฟกต์ให้ระบบมีชีวิตชีวา ----------
 function fxOk() { return !(press && press.lv >= 2) && !(lastPerf && lastPerf.fps > 0 && lastPerf.fps < 25) } // เครื่องตึง = ไม่เล่นเอฟเฟกต์
 function fxBurst(el, chars = ['✨', '💜', '🎶', '🌸', '⭐']) { // น่ารัก ตื่นตา เรียบง่าย
@@ -6638,7 +6638,7 @@ setInterval(() => {
   } catch { /* ยังไม่พร้อม */ }
 }, 1000)
 // กล่องดำ: จดขั้นล่าสุดทุกวิ — หน้าดับแล้วเปิดใหม่ จะบอกว่ารอบก่อนดับตอนไหน (ส่งภาพมาให้ดูได้)
-const IPAD_BUILD = '0.02.20'
+const IPAD_BUILD = '0.02.21'
 // 📜 บันทึกบนจอ (iPad ไม่มีหน้าต่างตรวจโค้ด): ข้อความระบบ + สถานะ AI ที่เปลี่ยน · เก็บข้ามการดับ · แคปจอส่งให้ดูได้
 const ipadLogBuf = (() => { try { return JSON.parse(localStorage.getItem('ipad-log') || '[]') } catch { return [] } })()
 if (ipadLogBuf.length) ipadLogBuf.push('──── เปิดแผงใหม่ ────')
