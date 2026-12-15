@@ -1,4 +1,4 @@
-// รุ่น iPad YouTube 1.0.11 — สำเนาจาก extension/panel.js (tools/make-ipad-yt.cjs)
+// รุ่น iPad YouTube 1.0.12 — สำเนาจาก extension/panel.js (tools/make-ipad-yt.cjs)
 // แผงควบคุม (หน้าของส่วนเสริมที่ฝังในกรอบบน YouTube) — หน้าจอ + ตัวแยกเสียง + เครื่องเล่น อยู่ที่นี่ทั้งหมด
 import { StemEngine, RATE, QUALITY } from './lib/engine.js'
 import { StemPlayer, EQ_BANDS } from './lib/player.js'
@@ -6633,7 +6633,7 @@ setInterval(() => {
   } catch { /* ยังไม่พร้อม */ }
 }, 1000)
 // กล่องดำ: จดขั้นล่าสุดทุกวิ — หน้าดับแล้วเปิดใหม่ จะบอกว่ารอบก่อนดับตอนไหน (ส่งภาพมาให้ดูได้)
-const IPAD_BUILD = '0.02.11'
+const IPAD_BUILD = '0.02.12'
 // 📜 บันทึกบนจอ (iPad ไม่มีหน้าต่างตรวจโค้ด): ข้อความระบบ + สถานะ AI ที่เปลี่ยน · เก็บข้ามการดับ · แคปจอส่งให้ดูได้
 const ipadLogBuf = (() => { try { return JSON.parse(localStorage.getItem('ipad-log') || '[]') } catch { return [] } })()
 if (ipadLogBuf.length) ipadLogBuf.push('──── เปิดแผงใหม่ ────')
@@ -6656,7 +6656,7 @@ setInterval(() => {
   try {
     const L = engine.load || {}
     const st = vstate || {}
-    const snap = 'on=' + (enabled ? 1 : 0) + ' light=' + (S.light ? 1 : 0) + ' lv=' + S.level + ' auto=' + (S.autoLight ? 1 : 0) + ' kind=' + engine.kind + ' sep=' + (engine.sep ? 1 : 0) + ' ready=' + (engine.ready ? 1 : 0) + ' phase=' + (L.phase || '-') + ' play=' + playState + ' paused=' + (st.paused ? 1 : 0)
+    const snap = 'on=' + (enabled ? 1 : 0) + ' light=' + (S.light ? 1 : 0) + ' lv=' + S.level + ' auto=' + (S.autoLight ? 1 : 0) + ' kind=' + engine.kind + ' sep=' + (engine.sep ? 1 : 0) + ' ready=' + (engine.ready ? 1 : 0) + ' phase=' + (L.phase || '-') + ' play=' + playState + ' paused=' + (st.paused ? 1 : 0) + ' octx=' + st.octx + ' omute=' + st.omute + ' vmuted=' + st.vmuted + ' ogain=' + st.ogain + ' pctx=' + (ctx ? ctx.state : 'none')
     if (snap !== ipadSnap) { ipadSnap = snap; ipadLog('◆ ' + snap) }
   } catch (e) { ipadLog('log err ' + e.message) }
 }, 1000)
