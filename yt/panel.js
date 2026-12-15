@@ -1,4 +1,4 @@
-// รุ่น iPad YouTube 1.0.12 — สำเนาจาก extension/panel.js (tools/make-ipad-yt.cjs)
+// รุ่น iPad YouTube 1.0.13 — สำเนาจาก extension/panel.js (tools/make-ipad-yt.cjs)
 // แผงควบคุม (หน้าของส่วนเสริมที่ฝังในกรอบบน YouTube) — หน้าจอ + ตัวแยกเสียง + เครื่องเล่น อยู่ที่นี่ทั้งหมด
 import { StemEngine, RATE, QUALITY } from './lib/engine.js'
 import { StemPlayer, EQ_BANDS } from './lib/player.js'
@@ -6633,7 +6633,7 @@ setInterval(() => {
   } catch { /* ยังไม่พร้อม */ }
 }, 1000)
 // กล่องดำ: จดขั้นล่าสุดทุกวิ — หน้าดับแล้วเปิดใหม่ จะบอกว่ารอบก่อนดับตอนไหน (ส่งภาพมาให้ดูได้)
-const IPAD_BUILD = '0.02.12'
+const IPAD_BUILD = '0.02.13'
 // 📜 บันทึกบนจอ (iPad ไม่มีหน้าต่างตรวจโค้ด): ข้อความระบบ + สถานะ AI ที่เปลี่ยน · เก็บข้ามการดับ · แคปจอส่งให้ดูได้
 const ipadLogBuf = (() => { try { return JSON.parse(localStorage.getItem('ipad-log') || '[]') } catch { return [] } })()
 if (ipadLogBuf.length) ipadLogBuf.push('──── เปิดแผงใหม่ ────')
@@ -6661,6 +6661,15 @@ setInterval(() => {
   } catch (e) { ipadLog('log err ' + e.message) }
 }, 1000)
 ipadLog('📱 แผง iPad รุ่น ' + IPAD_BUILD)
+// ทุก 5 วิ: ความเร็วต่อช่วง (ช้าตรงไหน) + แยกล่วงหน้ากี่วิ
+setInterval(() => {
+  try {
+    if (!enabled || !engine.sep) return
+    const s = engine.stage || {}, r = (x) => (x == null ? '-' : Math.round(x))
+    const segMs = engine.kind === 'stems' ? 114660 / 44.1 : 0
+    ipadLog('⏱ เตรียม ' + r(s.prep) + ' · การ์ดจอ ' + r(s.gpu) + ' · ประกอบ ' + r(s.ist != null ? s.ist : s.fin) + ' ms' + (segMs && s.gpu ? ' (ช่วงละ ' + Math.round(segMs) + ' ms → ' + (segMs / s.gpu).toFixed(2) + '×)' : '') + ' · ล่วงหน้า ' + r(engine.aheadSec()) + ' วิ · ค้าง ' + (engine.inSep || 0))
+  } catch (e) { ipadLog('⏱ err ' + e.message) }
+}, 5000)
 try {
   const prev = JSON.parse(localStorage.getItem('ipad-box') || 'null')
   if (prev && prev.on && Date.now() - prev.at < 10 * 60e3) setTimeout(() => notice('🧯 รอบก่อนหน้าดับตอน: ' + prev.kind + ' · ' + prev.phase + ' ' + prev.pct + '%' + (prev.ready ? ' · แยกไปแล้ว ' + prev.ahead + ' วิ' : '') + ' (รุ่น ' + prev.b + ')', true), 3000)
