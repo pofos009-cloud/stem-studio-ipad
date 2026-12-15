@@ -30,8 +30,7 @@ self.onmessage = async (e) => {
   const L = e.data.L, post = (m) => self.postMessage(m)
   try {
     const parts = [0, 1].map((i) => '${new URL('./models/', location.href).href}htdemucs6s_' + L + '.onnx.part' + i)
-    const heads = await Promise.all(parts.map((u) => fetch(u, { method: 'HEAD' })))
-    const sizes = heads.map((h) => Number(h.headers.get('content-length')) || 0)
+    const sizes = (await (await fetch('${new URL('./models/', location.href).href}htdemucs6s_' + L + '.json', { cache: 'no-store' })).json()).sizes
     const total = sizes[0] + sizes[1]
     const all = new Uint8Array(total); let off = 0
     for (const u of parts) {
