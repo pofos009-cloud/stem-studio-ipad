@@ -1,4 +1,4 @@
-// รุ่น iPad YouTube 1.0.3 — สำเนาจาก extension/panel.js (tools/make-ipad-yt.cjs)
+// รุ่น iPad YouTube 1.0.4 — สำเนาจาก extension/panel.js (tools/make-ipad-yt.cjs)
 // แผงควบคุม (หน้าของส่วนเสริมที่ฝังในกรอบบน YouTube) — หน้าจอ + ตัวแยกเสียง + เครื่องเล่น อยู่ที่นี่ทั้งหมด
 import { StemEngine, RATE, QUALITY } from './lib/engine.js'
 import { StemPlayer, EQ_BANDS } from './lib/player.js'
@@ -6608,10 +6608,15 @@ function ipadClamp(v) {
   return v
 }
 // เปิดแยกเสียงอยู่ = ลดวิดีโอ YouTube เป็น 360p (ภาพใช้หน่วยความจำน้อยลง เสียงไม่เปลี่ยน) · ปิดแล้วคืนเป็นอัตโนมัติ
-let ipadCap = false
+// 15 ธ.ค. (คลิปจาก iPad): หน้า YouTube ล้มตอน "อุ่นเครื่องการ์ดจอ" ทั้ง 2 รอบ แต่หน้าทดสอบเดี่ยวผ่าน → หน่วยความจำรวมไม่พอ
+//   → ระหว่างเปิด AI ใช้วิดีโอ 144p · ช่วงโหลดโมเดล/อุ่นเครื่อง หยุดวิดีโอไว้ก่อน (ไม่ถอดภาพซ้อนกับงานการ์ดจอ) พร้อมแล้วเล่นต่อเอง
+let ipadCap = false, ipadHold = false
 setInterval(() => {
   try {
-    if (enabled && !ipadCap) { ipadCap = true; toParent({ type: 'quality', q: 'medium' }) }
+    if (enabled && !ipadCap) { ipadCap = true; toParent({ type: 'quality', q: 'tiny' }) }
     else if (!enabled && ipadCap) { ipadCap = false; toParent({ type: 'quality', q: 'restore' }) }
+    const warming = enabled && !S.light && !engine.ready
+    if (warming && !ipadHold) { ipadHold = true; toParent({ type: 'pause' }) }
+    else if (!warming && ipadHold) { ipadHold = false; if (enabled) toParent({ type: 'resume' }) }
   } catch { /* ยังไม่พร้อม */ }
-}, 2000)
+}, 1000)
