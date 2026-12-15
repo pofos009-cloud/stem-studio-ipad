@@ -1,4 +1,4 @@
-// รุ่น iPad YouTube 1.0.18 — สำเนาจาก extension/panel.js (tools/make-ipad-yt.cjs)
+// รุ่น iPad YouTube 1.0.19 — สำเนาจาก extension/panel.js (tools/make-ipad-yt.cjs)
 // แผงควบคุม (หน้าของส่วนเสริมที่ฝังในกรอบบน YouTube) — หน้าจอ + ตัวแยกเสียง + เครื่องเล่น อยู่ที่นี่ทั้งหมด
 import { StemEngine, RATE, QUALITY } from './lib/engine.js'
 import { StemPlayer, EQ_BANDS } from './lib/player.js'
@@ -1330,6 +1330,7 @@ function setLevel(v, auto = false) {
 const LADDER = ['fine', 'balanced', 'light', 'nolight']
 const tune = { bad: 0, good: 0 }
 function tuneTick(fpsL, dropL, lagL) {
+  return // iPad: ไม่ปรับเอง
   if (!enabled || (S.level !== 'auto' && !S.autoLight)) return
   // น้องแมวกำลังฟังเนื้อเพลง (ใช้การ์ดจอชั่วคราว ทั้งเพลงแยกเสร็จแล้ว) → ไม่ลดความละเอียดเพราะหน่วงช่วงนี้
   if (aiLyr.busy) return
@@ -6621,6 +6622,7 @@ setInterval(() => {
   try {
     if (enabled && !ipadCap) { ipadCap = true; toParent({ type: 'quality', q: 'tiny' }) }
     else if (!enabled && ipadCap) { ipadCap = false; toParent({ type: 'quality', q: 'restore' }) }
+    if (S.level !== 'auto' || S.autoLight || S.light) { S.autoLight = false; try { setLevel('auto') } catch { S.level = 'auto' } ipadLog('🚫 ปิดโหมดเบา — ใช้ AI อย่างเดียว') }
     if (S.light || S.startMode !== 'smooth') { S.light = false; S.autoLight = false; S.startMode = 'smooth'; try { refresh() } catch { /* ไม่เป็นไร */ } }
     if (S.level === 'fine') { try { setLevel('auto') } catch { S.level = 'auto' } ipadLog('💎 ละเอียดหนักเกินสำหรับ iPad — ใช้อัตโนมัติ') }
     if (!S.prepWait || S.whenLate !== 'wait') { S.prepWait = true; S.whenLate = 'wait'; refresh() } // iPad: รอแยกล่วงหน้าเสมอ
@@ -6636,7 +6638,7 @@ setInterval(() => {
   } catch { /* ยังไม่พร้อม */ }
 }, 1000)
 // กล่องดำ: จดขั้นล่าสุดทุกวิ — หน้าดับแล้วเปิดใหม่ จะบอกว่ารอบก่อนดับตอนไหน (ส่งภาพมาให้ดูได้)
-const IPAD_BUILD = '0.02.18'
+const IPAD_BUILD = '0.02.19'
 // 📜 บันทึกบนจอ (iPad ไม่มีหน้าต่างตรวจโค้ด): ข้อความระบบ + สถานะ AI ที่เปลี่ยน · เก็บข้ามการดับ · แคปจอส่งให้ดูได้
 const ipadLogBuf = (() => { try { return JSON.parse(localStorage.getItem('ipad-log') || '[]') } catch { return [] } })()
 if (ipadLogBuf.length) ipadLogBuf.push('──── เปิดแผงใหม่ ────')
@@ -6669,6 +6671,7 @@ setInterval(() => {
   } catch (e) { ipadLog('log err ' + e.message) }
 }, 1000)
 ipadLog('📱 แผง iPad รุ่น ' + IPAD_BUILD)
+{ const st = document.createElement('style'); st.textContent = '[data-v=light],[data-v=fine],label:has(> input[value=fast]),#whenLate option[value=light]{display:none!important}'; document.head.appendChild(st) }
 // ปุ่ม 🧪: ทดสอบตัว AI ในหน้า YouTube ตรงนี้เลย (ไม่ผ่านระบบแยกเสียง) — บอกได้ว่าการ์ดจอหลุดเพราะหน้า YouTube หรือเพราะระบบในแผง
 const ipadTestBtn = document.createElement('button')
 ipadTestBtn.textContent = '🧪 ทดสอบ AI ในหน้านี้'
