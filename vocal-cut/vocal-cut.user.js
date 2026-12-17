@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Vocal Cut · ตัดเสียงร้อง YouTube (iPad)
 // @description  ตัดเสียงร้องในคลิป YouTube แบบสด ปุ่ม 0% / 25% / 100% แบบกล่อง T300 — ไม่ใช้ AI เบามาก ใช้กับ iPad รุ่นไม่แรงได้
-// @version      2.0.0
+// @version      2.0.2
 // @match        https://www.youtube.com/*
 // @match        https://m.youtube.com/*
 // @match        https://music.youtube.com/*
@@ -492,7 +492,7 @@ registerProcessor('vc-spectral', VC)`
     font: 13px/1.4 "Sarabun","Noto Sans Thai","Leelawadee UI",system-ui,sans-serif; color: var(--text); }
   button, input { font: inherit; color: var(--text); }
   button { cursor: pointer; }
-  .launch { position: fixed; z-index: 2147483000; top: 124px; right: 16px; display: none; padding: 8px 14px; border-radius: 999px; border: 1px solid rgba(45,212,191,.6);
+  .launch { position: fixed; z-index: 2147483000; bottom: 96px; left: 16px; display: none; padding: 8px 14px; border-radius: 999px; border: 1px solid rgba(45,212,191,.6);
     background: rgba(12,20,32,.88); color: #e6fffb; font: 600 13px "Sarabun","Leelawadee UI",system-ui,sans-serif; box-shadow: 0 6px 20px rgba(0,0,0,.35); }
   .launch img { width: 18px; height: 18px; vertical-align: -4px; margin-right: 6px; }
   .launch.on { border-color: var(--teal); box-shadow: 0 0 0 2px #2dd4bf44, 0 6px 20px rgba(0,0,0,.35); }
