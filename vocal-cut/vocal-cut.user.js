@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Vocal Cut · ตัดเสียงร้อง YouTube (iPad)
 // @description  ตัดเสียงร้องในคลิป YouTube แบบสด ปุ่ม 0% / 25% / 100% แบบกล่อง T300 — ดักเสียงที่ YouTube โหลดมาแล้วตัดในเครื่อง ไม่ใช้ AI เบามาก
-// @version      2.3.0
+// @version      2.4.0
 // @match        https://www.youtube.com/*
 // @match        https://m.youtube.com/*
 // @match        https://music.youtube.com/*
@@ -15,12 +15,16 @@
 ;(() => {
 if (window.top !== window || window.__vcLoader) return
 window.__vcLoader = true
-const MINE = "2.3.0", URL_ = 'https://pofos009-cloud.github.io/stem-studio-ipad/vocal-cut/core.js'
+const MINE = "2.4.0", URL_ = 'https://pofos009-cloud.github.io/stem-studio-ipad/vocal-cut/core.js'
 const embedded = () => {
 ;(() => {
 if (window.top !== window || window.__vcUS) return
+window.__vcOld = ["2.3.0", "2.2.0"]
+const latest = () => {
+;(() => {
+if (window.top !== window || window.__vcUS) return
 window.__vcUS = true
-window.__vcVer = "2.3.0"
+window.__vcVer = "2.4.0"
 const vcBad = (e) => { // เริ่มไม่สำเร็จ → บอกบนจอ จะได้รู้ว่าติดตรงไหน
   const d = document.createElement('div')
   d.textContent = '⚠ Vocal Cut ' + window.__vcVer + ': ' + (e && e.message || e)
@@ -507,7 +511,7 @@ const vcGo = () => { if (vcGone || !document.body) return; vcGone = true; clearI
   if (window.__vocalCut) return
   window.__vocalCut = true
   const api = null
-  const P = { on: false, level: 0, bass_keep: true, cutoff: 150, treble_keep: true, treble: 9000, mode: 'ai', strength: 1, res: 'normal', mono: false, gain_db: 0, auto: true, tab: 'cut', open: false }
+  const P = { on: false, level: 0, bass_keep: true, cutoff: 150, treble_keep: true, treble: 9000, mode: 'ai', aiq: 'fine', ahead: true, strength: 1, res: 'normal', mono: false, gain_db: 0, auto: true, tab: 'cut', open: false }
   let bypass = false
 
   // ---------- เก็บค่า ----------
@@ -776,6 +780,7 @@ registerProcessor('vc-spectral', VC)`
     for (let i = 0; i < n; ) {
       if (idx + i < 0) { i++; continue }
       const g = idx + i, pg = Math.floor(g / R), o = g - pg * R
+      if (laLong() && !laIn(pg)) { AIX.trimmed = true; i += R - o; continue }
       let p = AIX.pages.get(pg)
       if (!p) { const Arr = api ? Float32Array : Int16Array; p = { L: new Arr(R), R: new Arr(R), f: new Uint8Array(Math.ceil(R / 960)) }; AIX.pages.set(pg, p) }
       const len = Math.min(n - i, R - o)
@@ -949,7 +954,7 @@ registerProcessor('vc-spectral', VC)`
     f.style.cssText = 'position:fixed;left:0;bottom:0;width:2px;height:2px;border:0;opacity:.01;pointer-events:none;z-index:-1'
     f.setAttribute('aria-hidden', 'true'); f.tabIndex = -1
     f.onload = () => { try { f.contentWindow.postMessage({ __vcaiq: 1, t: 'hi' }, org) } catch { /* รอ timeout */ } }
-    f.src = LA.BASE + 'ai.html?v=' + (window.__vcVer || '')
+    f.src = LA.BASE + 'ai2.html?v=' + (window.__vcVer || '')
     document.documentElement.appendChild(f)
   }
   if (!api) window.addEventListener('message', (e) => {
@@ -961,50 +966,113 @@ registerProcessor('vc-spectral', VC)`
     else if (m.t === 'err') laFail(m.s)
     else { const w = LA.wait.get(m.id); LA.wait.delete(m.id); if (w) m.t === 'out' ? w.ok(m) : w.no(new Error(m.s)) }
   })
-  const laAsk = (L, R, rate) => new Promise((ok, no) => {
+  const laAsk = (L, R, rate, fine) => new Promise((ok, no) => {
     const id = ++LA.id
     LA.wait.set(id, { ok, no })
-    LA.fr.contentWindow.postMessage({ __vcaiq: 1, t: 'sep', id, rate, L, R }, new URL(LA.BASE).origin, [L.buffer, R.buffer])
+    LA.fr.contentWindow.postMessage({ __vcaiq: 1, t: 'sep', id, rate, fine, L, R }, new URL(LA.BASE).origin, [L.buffer, R.buffer])
     setTimeout(() => { if (LA.wait.has(id)) laFail('AI ไม่ตอบ — กำลังเปิดใหม่') }, 30000)
   })
-  // แยก n ท่อน (1 หรือ 2) ในรอบเดียว — โมเดลรับได้รอบละ ~11.8 วิ เท่ากันเสมอ แยกคู่จึงเปลืองเครื่องน้อยกว่าครึ่ง
-  async function laRequest(k, n, pre) {
+  // ผลของแต่ละท่อนเก็บเป็น Int16 (เฉพาะเสียงร้อง) ทั้งเพลง · q: 1 = เร็ว, 2 = ละเอียด · สร้างบัฟเฟอร์เล่นเฉพาะท่อนใกล้ๆ
+  async function laRequest(k, n, pre, q) {
     const B = AIX.B, R = AIX.R, dur = AIX.dur, map = AIX.ai, a = k * B, end = Math.min(dur, (k + n) * B), w0 = Math.max(0, a - pre), w1 = Math.min(dur, end + 0.7)
     const blks = []
-    for (let i = 0; i < n; i++) { const b = { st: 'pend' }; map.set(k + i, b); blks.push(b) }
+    for (let i = 0; i < n; i++) { const b = map.get(k + i) || { q: 0 }; b.pend = true; map.set(k + i, b); blks.push(b) }
     LA.busy++
+    const t0 = Date.now()
     try {
-      const [L, Rr] = aiRead(w0, w1), mL = L.slice(), mR = Rr.slice()
-      const r = await laAsk(L, Rr, R)
-      LA.ms = r.ms; LA.runs = (LA.runs || 0) + 1
+      const [L, Rr] = aiRead(w0, w1), len0 = L.length
+      const r = await laAsk(L, Rr, R, q === 2)
+      if (q === 2) { LA.msFine = r.ms; LA.slow = r.ms > n * B * 900 } else LA.ms = r.ms // ละเอียดช้ากว่าเวลาจริง → กลับไปใช้แบบเร็วเอง
+      LA.runs = (LA.runs || 0) + 1
       if (AIX.ai !== map || AIX.R !== R) return
       const X = Math.round(0.04 * R), old = LA.tail.get(k), oa = Math.round((a - w0) * R)
       if (old && old.map === map) for (let i = 0; i < old.L.length; i++) { const w = i / X; r.L[oa + i] = old.L[i] * (1 - w) + r.L[oa + i] * w; r.R[oa + i] = old.R[i] * (1 - w) + r.R[oa + i] * w } // ไล่รอยต่อระหว่างรอบ 40 ms
       const oe = Math.round((end - w0) * R)
       if (oe + X <= r.L.length) { LA.tail.set(k + n, { map, L: r.L.slice(oe, oe + X), R: r.R.slice(oe, oe + X) }); while (LA.tail.size > 8) LA.tail.delete(LA.tail.keys().next().value) }
+      const i16 = (x) => { const y = new Int16Array(x.length); for (let i = 0; i < x.length; i++) y[i] = Math.max(-1, Math.min(1, x[i])) * 32767; return y }
       for (let i = 0; i < n; i++) {
-        const b = blks[i], o = Math.round(((k + i) * B - w0) * R), len = Math.min(Math.round(Math.min(B, dur - (k + i) * B) * R), mL.length - o)
+        const b = blks[i], o = Math.round(((k + i) * B - w0) * R), len = Math.min(Math.round(Math.min(B, dur - (k + i) * B) * R), len0 - o)
         if (map.get(k + i) !== b || len <= 0) continue
-        const bv = A.ctx.createBuffer(2, len, R), bm = A.ctx.createBuffer(2, len, R)
-        ;[[r.L, mL, 0], [r.R, mR, 1]].forEach(([voc, mix, c]) => { const v = bv.getChannelData(c), m = bm.getChannelData(c); for (let j = 0; j < len; j++) { v[j] = voc[o + j]; m[j] = mix[o + j] - voc[o + j] } })
-        b.v = bv; b.m = bm; b.st = 'ok'
+        b.L = i16(r.L.subarray(o, o + len)); b.R = i16(r.R.subarray(o, o + len)); b.q = q; b.v = b.m = null; b.err = 0
       }
       LA.runErr = ''
     } catch (e) {
       LA.runErr = String(e.message || e)
-      blks.forEach((b) => { b.st = 'err'; b.at = Date.now() })
-    } finally { LA.busy-- }
+      blks.forEach((b) => { b.err = Date.now() })
+    } finally {
+      blks.forEach((b) => { b.pend = false }); LA.busy--
+      LA.restTill = laAhead() > 40 ? Date.now() + (Date.now() - t0) * 0.6 : 0 // มีของล่วงหน้าพอแล้ว → พักสลับทำงาน เครื่องไม่ร้อน
+    }
   }
+  function laBuild(k, b) { // เสียงร้องที่เก็บไว้ + เสียงต้นฉบับ → บัฟเฟอร์พร้อมเล่น (ดนตรี = ต้นฉบับ − เสียงร้อง)
+    if (b.m) return true
+    const len = b.L.length, R = AIX.R, a = k * AIX.B, [L, Rr] = aiRead(a, a + len / R)
+    if (L.length < len) return false
+    const bv = A.ctx.createBuffer(2, len, R), bm = A.ctx.createBuffer(2, len, R)
+    ;[[b.L, L, 0], [b.R, Rr, 1]].forEach(([voc, mix, c]) => { const v = bv.getChannelData(c), m = bm.getChannelData(c); for (let j = 0; j < len; j++) { v[j] = voc[j] / 32767; m[j] = mix[j] - v[j] } })
+    b.v = bv; b.m = bm
+    return true
+  }
+  function laAhead() { // แยกเสร็จต่อเนื่องไปข้างหน้ากี่วินาที
+    const t = A.el ? A.el.currentTime : 0
+    let k = Math.floor(t / AIX.B)
+    while (AIX.ai.get(k) && AIX.ai.get(k).L) k++
+    return Math.max(0, Math.min(AIX.dur || 1e9, k * AIX.B) - t)
+  }
+  const LOOK = 600 // อ่านล่วงหน้าไกลสุด (วินาที)
   function laTick(k0) {
     laStart()
     if (!LA.ready || LA.busy) return
-    const B = AIX.B, dur = AIX.dur, need = (k) => { const b = AIX.ai.get(k); return k * B < dur && (!b || (b.st === 'err' && Date.now() - b.at > 3000)) }
-    for (let k = k0; k <= k0 + 3 && k * B < dur; k++) {
-      if (!need(k)) continue
+    const B = AIX.B, dur = AIX.dur, now = Date.now(), last = Math.min(Math.ceil(dur / B), k0 + Math.ceil(LOOK / B))
+    const need = (k, q) => { const b = AIX.ai.get(k); return k >= 0 && k * B < dur && (!b || (b.q < q && !b.pend && (!b.err || now - b.err > 3000))) }
+    const go = (k, q, alone) => { // คืน true ถ้าเริ่มงานแล้ว
+      if (!need(k, q)) return false
       const cov = (n, pre) => aiCovered(Math.max(0, k * B - pre), Math.min(dur, (k + n) * B + 0.7))
-      if (need(k + 1)) { if (cov(2, 0.7)) laRequest(k, 2, 0.7); else if (cov(2, 0)) laRequest(k, 2, 0); else if (k <= k0 + 1 && cov(1, 0)) laRequest(k, 1, cov(1, 5) ? 5 : 0) }
-      else if (cov(1, 0)) laRequest(k, 1, cov(1, 5) ? 5 : 0)
-      return
+      if (need(k + 1, q)) {
+        if (cov(2, 0.7)) { laRequest(k, 2, 0.7, q); return true }
+        if (cov(2, 0)) { laRequest(k, 2, 0, q); return true }
+        if (!alone) return false
+      }
+      if (cov(1, 0)) { laRequest(k, 1, cov(1, 5) ? 5 : 0, q); return true }
+      return false
+    }
+    for (let k = k0; k <= k0 + 1; k++) if (go(k, 1, true)) return // ด่วน: ท่อนที่กำลังจะเล่น
+    if (now < (LA.restTill || 0)) return
+    const q = P.aiq !== 'fast' && !LA.slow ? 2 : 1
+    for (let k = k0 + 1; k < last; k++) if (go(k, q, !need(k + 1, q) || (k + 1) * B >= dur)) return
+    for (let k = k0; k >= Math.max(0, k0 - 24); k--) if (go(k, q, !need(k + 1, q))) return // ครบข้างหน้าแล้ว → เก็บท่อนที่ผ่านมา เผื่อเลื่อนย้อน
+  }
+  // ---- อ่านล่วงหน้าทั้งเพลง: YouTube โหลดล่วงหน้าเองแค่ ~50 วิ → ให้ตัวเล่นกระโดดไล่โหลดทีละช่วงแบบปิดเสียง แล้วกลับมาที่เดิม ----
+  const adOn = () => !!document.querySelector('#movie_player.ad-showing, #movie_player.ad-interrupting')
+  async function laPrep(v) {
+    const dur = v.duration, t0 = v.currentTime, muted = v.muted, weM = AIX.weMuted, src = v.src
+    const has = (t) => AIX.pages.has(t), zz = (ms) => new Promise((r) => setTimeout(r, ms)), end = Math.min(Math.floor(dur) - 1, Math.floor(t0) + (dur > 900 ? 300 : LOOK)), from = Math.floor(t0)
+    AIX.prep = { p: 0 }; AIX.prepN = (AIX.prepN || 0) + 1
+    aiStop(); v.muted = true
+    let miss = 0, ad = false, full = false
+    const started = Date.now(), same = () => P.on && P.ahead !== false && laOn() && v.src === src && A.el === v
+    try {
+      for (let g = 0; g < 60 && Date.now() - started < 25000 && same() && miss < 2; g++) {
+        let t = from
+        while (t < end && has(t)) t++
+        AIX.prep.p = Math.round((t - from) / Math.max(1, end - from) * 100)
+        if (t >= end) { full = true; break }
+        const s = Date.now()
+        v.currentTime = Math.min(dur - 0.5, t + 0.3)
+        while (!has(Math.min(end, t + 2)) && Date.now() - s < 5000 && same() && !(ad = adOn())) { await zz(60); laTick(Math.floor(t0 / AIX.B)) }
+        if (ad || adOn()) { ad = true; break } // โดนโฆษณาคั่น → หยุด ไม่ลองซ้ำกับคลิปนี้
+        if (!has(Math.min(end, t + 2))) miss++
+        await zz(200)
+      }
+      while (ad && adOn() && v.src === src && Date.now() - started < 180000) { v.muted = muted; await zz(300) }
+    } finally {
+      if (v.src === src) v.currentTime = t0
+      // จำตามตัวเล่น (ไม่ใช่ที่อยู่หน้า เพราะที่อยู่เปลี่ยนก่อนคลิปจะสลับจริง) · ไม่ครบให้ลองใหม่ได้อีก 2 ครั้ง ยกเว้นโดนโฆษณา
+      if (AIX.prepMsId !== AIX.ms) { AIX.prepMsId = AIX.ms; AIX.prepTry = 0 }
+      AIX.prepTry++; AIX.prepNext = Date.now() + 5000
+      if (v.src === src && (full || ad || AIX.prepTry >= 3)) AIX.prepV = AIX.ms
+      v.muted = weM ? true : muted
+      AIX.prep = null; AIX.prepAd = ad; AIX.prepMs = Date.now() - started
     }
   }
   // ---- เล่นให้ตรงกับภาพ ----
@@ -1028,17 +1096,41 @@ registerProcessor('vc-spectral', VC)`
     if (A.nodes && !api) { A.nodes.elG.gain.setTargetAtTime(c ? 0 : 1, A.ctx.currentTime, 0.008); return } // iPad: เสียงจากตัววิดีโอปิด ใช้เสียงที่ดักมาแทน
     if (A.nodes) A.nodes.mix.gain.setTargetAtTime(c ? 0 : 1, A.ctx.currentTime, 0.008) // เสียงจากวิดีโอ (สำรองแบบ T300) ปิดเมื่อ AI มีท่อนนี้
   }
+  // คลิปยาวเกิน 15 นาที: เก็บเสียงเฉพาะช่วงรอบตำแหน่งที่เล่น (ไม่ให้ iPad หน่วยความจำเต็ม) เลื่อนกลับไปไกลก็ถอดจากไบต์ที่เก็บไว้ใหม่
+  const laLong = () => !api && AIX.dur > 900, laIn = (pg) => { const t = A.el ? A.el.currentTime : 0; return pg > t - 125 && pg < t + LOOK + 30 }
+  function laTrim(v) {
+    if (!laLong()) return
+    for (const p of AIX.pages.keys()) if (!laIn(p)) { AIX.pages.delete(p); AIX.trimmed = true }
+    for (const [k, b] of AIX.ai) if (!b.pend && !laIn(k * AIX.B)) AIX.ai.delete(k)
+    const T = v.currentTime
+    let buf = false
+    for (let i = 0; i < v.buffered.length; i++) if (v.buffered.start(i) <= T && v.buffered.end(i) > T + 1) buf = true
+    if (AIX.trimmed && buf && !v.seeking && !AIX.pages.has(Math.floor(T)) && Date.now() - (AIX.refedAt || 0) > 8000) {
+      AIX.refedAt = Date.now(); AIX.refeeds = (AIX.refeeds || 0) + 1
+      for (const st of AIX.streams.values()) { try { st.dec && st.dec.close() } catch { /* ไม่เป็นไร */ } }
+      AIX.streams = new Map()
+      for (const [sb, s] of window.__vcCap.streams) if (s.ms === AIX.ms) for (const it of s.items) aiFeed(sb, s, it)
+    }
+  }
   async function aiTick() {
     if (!aiWanted() || !A.ctx || !A.nodes) { if (AIX.nodes.size || AIX.cover) { aiStop(); aiSetCover(false) } return }
     if (api) aiPing()
     const v = A.el || findVideo()
     if (!v || (api && !AIX.server)) { aiStop(); aiSetCover(false); return }
     if (document.querySelector('#movie_player.ad-showing, #movie_player.ad-interrupting')) { aiStop(); aiSetCover(false); return } // โฆษณา: ไม่แยก ไม่ทิ้งงานของเพลง
+    if (AIX.prep) return // กำลังไล่อ่านล่วงหน้า
     if (!(await aiEnsure(v))) { aiStop(); aiSetCover(false); return }
     if (!AIX.gV) { AIX.gV = A.ctx.createGain(); AIX.gM = A.ctx.createGain(); const to = api ? A.nodes.lim : A.nodes.inp; AIX.gV.connect(api ? to : A.nodes.lim); AIX.gM.connect(to); if (!api) { AIX.gA = A.ctx.createGain(); AIX.gA.connect(A.nodes.lim); AIX.gA.connect(A.nodes.an); AIX.gV.connect(A.nodes.an) } } // iPad: เสียงที่ดักมาเข้าตัวตัด T300
     aiGains()
     AIX.dur = Number.isFinite(v.duration) ? v.duration : 0
     if (!AIX.dur) return
+    laTrim(v)
+    if (laOn() && P.ahead !== false && !v.paused && !v.seeking && v.readyState >= 3 && v.playbackRate === 1 && AIX.pages.size > 3 && AIX.prepV !== AIX.ms && Date.now() > (AIX.prepNext || 0)) {
+      let t = Math.floor(v.currentTime); const e = Math.min(Math.floor(AIX.dur) - 1, t + (AIX.dur > 900 ? 300 : LOOK))
+      while (t < e && AIX.pages.has(t)) t++
+      if (t < e) { aiSetCover(false); laPrep(v); return }
+      AIX.prepV = AIX.ms
+    }
     const B = AIX.B, T = v.currentTime, k0 = Math.floor(T / B)
     // ขอแยกท่อนข้างหน้า (ใกล้สุดก่อน) ทีละไม่เกิน 2 งาน
     if (!api) for (let k = k0; k <= k0 + 3 && k * B < AIX.dur; k++) { if (!AIX.blocks.has(k) && aiCovered(k * B, Math.min(AIX.dur, (k + 1) * B))) capBlock(k) }
@@ -1064,7 +1156,7 @@ registerProcessor('vc-spectral', VC)`
     }
     if (!AIX.anchor) { AIX.anchor = { ct: now + 0.05, vt: T + 0.05 }; AIX.resets = (AIX.resets || 0) + 1 }
     for (let k = k0; k <= k0 + 1; k++) {
-      const la = laOn() ? AIX.ai.get(k) : null, isAi = !!(la && la.m), b = isAi ? la : AIX.blocks.get(k), had = AIX.nodes.get(k)
+      const la = laOn() ? AIX.ai.get(k) : null, isAi = !!(la && la.L && k <= k0 + 1 && laBuild(k, la)), b = isAi ? la : AIX.blocks.get(k), had = AIX.nodes.get(k)
       if (!b || !b.m || (had && (api || had.ai === isAi))) continue
       let when = AIX.anchor.ct + (k * B - AIX.anchor.vt), inside = 0
       const soon = now + (had ? 0.06 : 0.02)
@@ -1083,7 +1175,10 @@ registerProcessor('vc-spectral', VC)`
     for (const k of AIX.nodes.keys()) if (k < k0 - 1) AIX.nodes.delete(k)
     const cur = AIX.nodes.has(k0) && AIX.anchor && now >= AIX.anchor.ct
     aiSetCover(!!cur); A.laPlay = !!(cur && AIX.nodes.get(k0).ai)
-    if (!api) for (const mp of [AIX.blocks, AIX.ai]) for (const [k, b] of mp) if ((k < k0 - 1 || k > k0 + 5) && b.st !== 'pend') mp.delete(k) // iPad: เก็บเฉพาะใกล้ตำแหน่งที่เล่น
+    if (!api) { // iPad: บัฟเฟอร์เล่นเก็บเฉพาะใกล้ๆ ส่วนเสียงร้องที่แยกแล้วเก็บไว้ทั้งเพลง
+      for (const k of AIX.blocks.keys()) if (k < k0 - 1 || k > k0 + 5) AIX.blocks.delete(k)
+      for (const [k, b] of AIX.ai) if (k < k0 - 1 || k > k0 + 2) b.v = b.m = null
+    }
     for (const k of AIX.blocks.keys()) if (k < k0 - 3) AIX.blocks.delete(k) // ท่อนที่ผ่านไปแล้ว คืนหน่วยความจำ (เลื่อนย้อนกลับก็แยกใหม่ได้)
   }
   setInterval(() => { aiTick().catch((e) => { AIX.err = 'AI: ' + (e.message || e) }) }, 120)
@@ -1095,10 +1190,11 @@ registerProcessor('vc-spectral', VC)`
       if (P.mode === 'ai') {
         if (LA.err) return '⚠ ' + LA.err + ' — ใช้แบบ T300 แทน'
         if (!LA.ready) return `⬇ กำลังเตรียม AI ตัวเบา ${LA.prog}% (ครั้งแรกโหลดประมาณ 54 MB) — ระหว่างนี้ใช้ T300`
+        if (AIX.prep) return `⏩ กำลังอ่านล่วงหน้าทั้งเพลง ${AIX.prep.p}% (ภาพจะกระโดดครู่เดียว แล้วกลับมาที่เดิม)`
         const k0 = A.el ? Math.floor(A.el.currentTime / AIX.B) : 0, nn = AIX.nodes.get(k0)
-        let ah = 0
-        for (let k = k0; AIX.ai.get(k) && AIX.ai.get(k).m; k++) ah++
-        if (AIX.cover && nn && nn.ai) return `🤖 AI กำลังแยกเสียงจริง (ทำงานแล้ว) · ล่วงหน้า ${Math.max(0, ah * AIX.B - A.el.currentTime % AIX.B).toFixed(0)} วิ · รอบละ ${(LA.ms / 1000).toFixed(1)} วิ`
+        let hq = 0; for (const b of AIX.ai.values()) if (b.q === 2) hq++
+        const all = Math.max(1, Math.ceil((AIX.dur || 1) / AIX.B)), fine = P.aiq !== 'fast'
+        if (AIX.cover && nn && nn.ai) return `🤖 AI ทำงานแล้ว · แยกล่วงหน้า ${laAhead().toFixed(0)} วิ` + (fine ? (LA.slow ? ' · เครื่องไม่ทันโหมดละเอียด ใช้แบบเร็วแทน' : ` · ละเอียดแล้ว ${Math.round(hq / all * 100)}% ของเพลง`) : '') + ` · รอบละ ${((fine && LA.msFine || LA.ms) / 1000).toFixed(1)} วิ`
         return LA.runErr ? '⚠ AI: ' + LA.runErr + ' — ใช้แบบ T300 แทน' : '⏳ AI กำลังแยกท่อนนี้ (ใช้ T300 ชั่วคราว)'
       }
       return AIX.cover ? '🎤 ตัดเสียงจากเสียงที่ดักมา (ทำงานแล้ว)' : '⏳ กำลังเตรียมเสียง… (เปิดคลิปใหม่หรือเลื่อนเพลงจะใช้เวลา 1–2 วิ)'
@@ -1175,6 +1271,7 @@ registerProcessor('vc-spectral', VC)`
     background: var(--bg); border: 1px solid var(--line); border-radius: 16px; overflow: hidden; box-shadow: 0 12px 40px rgba(0,0,0,.45); }
   .panel.show { display: flex; }
   .top { display: flex; align-items: center; justify-content: space-between; padding: 10px 12px; background: linear-gradient(90deg,var(--accDeep),var(--accDeep2)); border-bottom: 1px solid var(--line); user-select: none; cursor: move; }
+  .vchip { align-self: center; padding: 1px 8px; border-radius: 999px; border: 1px solid var(--teal); color: var(--teal); background: var(--acc14); font: 700 12px/1.5 system-ui,sans-serif; }
   .brand { display: flex; align-items: baseline; gap: 6px; } .brand b { font-size: 15px; } .brand small { color: var(--mute); font-size: 11px; }
   .icon { background: transparent; border: 0; color: var(--mute); width: 28px; height: 28px; border-radius: 8px; font-size: 15px; }
   .icon:hover { background: #ffffff14; color: var(--text); }
@@ -1228,7 +1325,7 @@ registerProcessor('vc-spectral', VC)`
     <button class="launch" id="launch" title="เปิดแผงตัดเสียงร้อง"><img id="lico" alt="">ตัดเสียงร้อง</button>
     <div class="panel" id="panel">
       <header class="top" id="drag">
-        <div class="brand"><span>🎤</span><b>ตัดเสียงร้อง</b><small>Vocal Cut</small></div>
+        <div class="brand"><span>🎤</span><b>ตัดเสียงร้อง</b><small>Vocal Cut</small><span class="vchip" id="hVer"></span></div>
         <button class="icon" id="close" title="ซ่อนแผง (เสียงยังตัดต่อ)">✕</button>
       </header>
       <main>
@@ -1243,6 +1340,12 @@ registerProcessor('vc-spectral', VC)`
             <button class="ms" data-m="fine"><b>✨ ละเอียด</b><small>ตัดเบา เก็บดนตรีกลาง</small></button>
           </div>
           <div class="hint" id="aiSt" hidden></div>
+          <div class="rng" id="aiBox" hidden>
+            <div class="rng-h"><b>🔬 ความละเอียด AI</b></div>
+            <div class="chips"><button class="chip" data-q="fine">ละเอียด</button><button class="chip" data-q="fast">เร็ว (แบบ 2.3)</button></div>
+            <div class="opt" style="margin-top:8px"><label>⏩ อ่านล่วงหน้าทั้งเพลง</label><label class="sw"><input type="checkbox" id="cA"><span></span></label>
+              <div class="hint full">ตอนเริ่มเพลง ภาพจะกระโดดครู่เดียวเพื่อโหลดเสียงล่วงหน้า (คลิปยาวเกิน 15 นาที อ่านไปข้างหน้า 5 นาที)</div></div>
+          </div>
           <div class="modes">
             <button class="mode" data-lv="0"><b>0%</b><small>ตัดเต็มที่</small></button>
             <button class="mode" data-lv="25"><b>25%</b><small>เหลือเบาๆ</small></button>
@@ -1282,6 +1385,11 @@ registerProcessor('vc-spectral', VC)`
           <div class="opt" id="oMono"><label>ออกเป็นโมโน (แบบ T300)</label><label class="sw"><input type="checkbox" id="cM"><span></span></label>
             <div class="hint full">ปิด = ยังกว้างแบบสเตอริโอ · เปิด = ซ้ายขวาเหมือนกัน</div></div>
         </section>
+        <div class="rng" id="verBox" hidden style="margin:0">
+          <div class="rng-h"><b>↩ รุ่นที่ใช้</b><span class="val" id="vVer"></span></div>
+          <div class="chips" id="verC"></div>
+          <div class="hint" style="margin-top:4px">แตะเพื่อย้อนกลับรุ่นเก่า (หน้าจะรีเฟรช) กลับมารุ่นล่าสุดได้ทุกเมื่อ</div>
+        </div>
         <button class="wide" id="best" title="T300 · เก็บเบส 150 Hz · เก็บแหลม 9 kHz · ดัง 0 dB">🎯 ใช้ค่าที่จูนแล้ว</button>
         <div class="st"><span id="sV">–</span><span id="sLat"></span></div>
         <div class="hint">ตัดได้เฉพาะเสียงที่อยู่ “ตรงกลาง” — เสียงก้อง/ประสานกว้างๆ จะเหลืออยู่บ้าง · ถ้าเปิด “แยกเสียง (Stem Studio)” ในคลิปเดียวกัน ให้ใช้ทีละตัว</div>
@@ -1299,6 +1407,7 @@ registerProcessor('vc-spectral', VC)`
   document.documentElement.appendChild(host)
   const $ = (id) => root.getElementById(id)
   if (api) $('lico').src = api.runtime.getURL('icons/32.png'); else { $('lico').hidden = true; $('launch').append(' ' + (window.__vcVer || '')) } // iPad: โชว์รุ่นบนปุ่ม
+  $('hVer').textContent = 'v' + (api ? api.runtime.getManifest().version : window.__vcVer || '?') // รุ่นบนหัวแผง
   let shown = false
 
   function paintRange(r) { r.style.setProperty('--p', ((r.value - r.min) / (r.max - r.min) * 100) + '%') }
@@ -1318,6 +1427,8 @@ registerProcessor('vc-spectral', VC)`
     root.querySelectorAll('[data-res]').forEach((b) => b.classList.toggle('on', b.dataset.res === (P.res || 'normal')))
     $('resH').hidden = $('resC').hidden = P.mode !== 'fine'
     $('rngBox').hidden = P.mode === 'ai'
+    $('aiBox').hidden = !!api || P.mode !== 'ai'; $('cA').checked = P.ahead !== false
+    root.querySelectorAll('[data-q]').forEach((b) => b.classList.toggle('on', b.dataset.q === (P.aiq || 'fine')))
     $('aiSt').hidden = api ? P.mode !== 'ai' : !P.on // iPad: บอกว่าตัดจากเสียงที่ดักมาได้หรือยัง
     root.querySelectorAll('[data-r="80,16000"],[data-r="150,12000"]').forEach((b) => b.hidden = P.mode === 't300')
     $('rngHint').textContent = { '250,5000': 'ดนตรีใกล้ต้นฉบับสุด แต่เสียงร้องเหลือมากขึ้น', '150,9000': 'สมดุล (ค่าที่จูนแล้ว: ตัดเสียงร้องลึก เก็บเบสกับฉาบไว้)', '150,12000': 'ตัดเสียงร้องได้มากขึ้น ดนตรีบางลง', '80,16000': 'ตัดมากสุด แต่ดนตรีหายมาก (เบส/ฉาบโดนด้วย)' }[`${P.cutoff},${P.treble}`] || 'ปรับเองในแท็บปรับแต่ง'
@@ -1362,6 +1473,17 @@ registerProcessor('vc-spectral', VC)`
   root.querySelectorAll('[data-r]').forEach((b) => b.onclick = () => { const [a, z] = b.dataset.r.split(',').map(Number); Object.assign(P, { bass_keep: true, treble_keep: true, cutoff: a, treble: z }); change() })
   root.querySelectorAll('[data-res]').forEach((b) => b.onclick = () => { P.res = b.dataset.res; change() })
   $('best').onclick = () => { Object.assign(P, { mode: 'ai', bass_keep: true, cutoff: 150, treble_keep: true, treble: 9000, strength: 1, gain_db: 0, mono: false, res: 'normal' }); change() }
+  root.querySelectorAll('[data-q]').forEach((b) => b.onclick = () => { P.aiq = b.dataset.q; LA.slow = false; change() })
+  $('cA').onchange = (e) => { P.ahead = e.target.checked; if (P.ahead) { AIX.prepV = null; AIX.prepTry = 0; AIX.prepNext = 0 } change() }
+  if (!api) { // ย้อนรุ่นได้: จำรุ่นที่เลือกไว้ แล้วตัวโหลดจะเอารุ่นนั้นมาใช้ตอนเปิดหน้า
+    $('verBox').hidden = false; $('vVer').textContent = window.__vcVer || ''
+    for (const v of [''].concat(window.__vcOld || [])) {
+      const b = document.createElement('button')
+      b.className = 'chip' + (v ? '' : ' on'); b.textContent = v || 'ล่าสุด'; b.dataset.ver = v
+      b.onclick = () => { if (!v) return; store.save(); try { localStorage.vcPin = v } catch { return } location.reload() }
+      $('verC').appendChild(b)
+    }
+  }
   $('rS').oninput = (e) => { P.strength = e.target.value / 100; change() }
   root.querySelectorAll('.ms').forEach((m) => m.onclick = () => { P.mode = m.dataset.m; change() })
   $('rT').oninput = (e) => { P.treble = +e.target.value; change() }
@@ -1410,6 +1532,34 @@ registerProcessor('vc-spectral', VC)`
 
 }) }
 const vcT = setInterval(vcGo, 150) // รอจนหน้ามี body (ไม่พึ่งเหตุการณ์โหลดหน้า ซึ่งอาจผ่านไปแล้วตอนแอปวางสคริปต์)
+})()
+}
+let pin = null
+try { pin = localStorage.vcPin } catch { /* ไม่มี */ }
+if (!window.__vcOld.includes(pin)) return latest()
+window.__vcUS = true // จองไว้ก่อน ไม่ให้ตัวโหลดเอารุ่นที่ติดมาไปรันซ้อน
+;(async () => {
+  let s = null
+  try {
+    const ac = new AbortController(), t = setTimeout(() => ac.abort(), 5000)
+    const r = await fetch('https://pofos009-cloud.github.io/stem-studio-ipad/vocal-cut/core-' + pin + '.js', { signal: ac.signal, credentials: 'omit', referrerPolicy: 'no-referrer' })
+    s = r.ok ? await r.text() : null
+    clearTimeout(t)
+    if (s && !(s.startsWith('//VC-CORE ' + pin + '\n') && s.trimEnd().endsWith('//VC-END'))) s = null
+  } catch { s = null }
+  window.__vcUS = undefined
+  if (s) try {
+    let c = s
+    try { if (window.trustedTypes && trustedTypes.createPolicy) c = trustedTypes.createPolicy('vc-pin', { createScript: (x) => x }).createScript(s) } catch { /* ใช้ข้อความตรงๆ */ }
+    ;(0, eval)(c)
+    const b = document.createElement('button')
+    b.id = 'vocal-cut-back'; b.textContent = '↩ กลับ Vocal Cut รุ่นล่าสุด'
+    b.style.cssText = 'position:fixed;left:16px;bottom:140px;z-index:2147483000;padding:6px 12px;border-radius:999px;border:1px solid #fbbf24;background:rgba(12,20,32,.9);color:#fde68a;font:600 12px sans-serif'
+    b.onclick = () => { try { localStorage.removeItem('vcPin') } catch { /* ไม่เป็นไร */ } location.reload() }
+    document.documentElement.appendChild(b)
+  } catch (e) { window.__vcLoadErr = String(e) }
+  if (!window.__vcUS) latest()
+})()
 })()
 }
 const newer = (a, b) => { const x = a.split('.').map(Number), y = b.split('.').map(Number); for (let i = 0; i < 3; i++) if (x[i] !== y[i]) return x[i] > y[i]; return false }

@@ -1,0 +1,18 @@
+<!doctype html><meta charset="utf-8"><title>Vocal Cut AI (ตัวเบา)</title>
+<script type="module">
+// ตัวกลางในหน้าย่อยที่ซ่อนอยู่: รับเสียงจากสคริปต์ในหน้า YouTube → ส่งให้ worker แยก → ส่งเสียงร้องกลับ (ทุกอย่างอยู่ในเครื่อง ไม่ส่งเสียงออกไปไหน)
+const OK = /^https:\/\/(www|m|music)\.youtube\.com$|^http:\/\/127\.0\.0\.1(:\d+)?$/
+const w = new Worker(new URL('./ai-worker2.js', import.meta.url), { type: 'module' })
+let to = null
+const up = (m, t) => { if (to) parent.postMessage(Object.assign({ __vcai: 1 }, m), to, t || []) }
+const q = []
+w.onmessage = (e) => { const m = e.data, t = m.t === 'out' ? [m.L.buffer, m.R.buffer] : []; to ? up(m, t) : q.push(m) }
+w.onerror = (e) => { const m = { t: 'err', s: e.message || 'worker' }; to ? up(m) : q.push(m) }
+addEventListener('message', (e) => {
+  const m = e.data
+  if (e.source !== parent || !OK.test(e.origin) || !m || m.__vcaiq !== 1) return
+  to = e.origin
+  if (m.t === 'hi') { w.postMessage({ t: 'load' }); for (const x of q.splice(0)) up(x) }
+  else if (m.t === 'sep') w.postMessage(m, [m.L.buffer, m.R.buffer])
+})
+</script>
