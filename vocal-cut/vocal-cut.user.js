@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Vocal Cut · ตัดเสียงร้อง YouTube (iPad)
 // @description  ตัดเสียงร้องในคลิป YouTube แบบสด ปุ่ม 0% / 25% / 100% แบบกล่อง T300 — ดักเสียงที่ YouTube โหลดมาแล้วตัดในเครื่อง ไม่ใช้ AI เบามาก
-// @version      2.1.1
+// @version      2.1.2
 // @match        https://www.youtube.com/*
 // @match        https://m.youtube.com/*
 // @match        https://music.youtube.com/*
@@ -12,7 +12,18 @@
 // @downloadURL  https://pofos009-cloud.github.io/stem-studio-ipad/vocal-cut/vocal-cut.user.js
 // ==/UserScript==
 // สร้างด้วย tools/make-ipad.py จาก extension/hook.js + capture.js + lib/mp4aac.js + content.js (ห้ามแก้ตรงนี้)
-
+;(() => {
+if (window.top !== window || window.__vcUS) return
+window.__vcUS = true
+window.__vcVer = "2.1.2"
+const vcBad = (e) => { // เริ่มไม่สำเร็จ → บอกบนจอ จะได้รู้ว่าติดตรงไหน
+  const d = document.createElement('div')
+  d.textContent = '⚠ Vocal Cut ' + window.__vcVer + ': ' + (e && e.message || e)
+  d.style.cssText = 'position:fixed;left:16px;bottom:96px;z-index:2147483647;background:#7f1d1d;color:#fff;padding:8px 12px;border-radius:10px;font:13px sans-serif;max-width:70vw'
+  document.documentElement.appendChild(d)
+}
+const vcTry = (f) => { try { f() } catch (e) { const t = setInterval(() => { if (document.documentElement) { clearInterval(t); vcBad(e) } }, 200) } }
+vcTry(() => {
 // ---- วางตัวดักเสียงลงในหน้า YouTube จริง: ยืม nonce ของหน้า + นโยบาย Trusted Types (แบบเดียวกับ Stem Studio iPad) ----
 ;(() => {
   const HOOK = "// รันในหน้า YouTube เอง (world: MAIN) ก่อนสคริปต์ YouTube — สำเนาไบต์เสียงที่ตัวเล่นป้อนให้ MediaSource\n// ได้เสียง \"ล่วงหน้า\" ตามที่ YouTube โหลดไว้ → ส่งให้ AI ในคอมแยกก่อนถึงตำแหน่งที่เล่นจริง (แนวเดียวกับ Stem Studio)\n// ไม่แก้ข้อมูลที่ส่งให้ตัวเล่น — แค่สำเนาออกมา\n(() => {\n  if (window.__vcHook) return\n  window.__vcHook = true\n  const MSx = window.MediaSource || window.ManagedMediaSource // iPad ใช้ ManagedMediaSource\n  const SBx = window.SourceBuffer || window.ManagedSourceBuffer\n  if (!MSx || !SBx) return\n  document.documentElement.setAttribute('data-vc-hook', '1')\n  let nextMs = 1, nextSb = 1\n  const ids = new WeakMap()\n  const post = (msg, tr) => { try { window.postMessage(Object.assign({ __vc: 1 }, msg), location.origin, tr || []) } catch { /* ไม่เป็นไร */ } }\n  const idOf = (ms) => { let id = ids.get(ms); if (!id) { id = nextMs++; ids.set(ms, id) } return id }\n\n  const oUrl = URL.createObjectURL\n  URL.createObjectURL = function (o) {\n    const url = oUrl.apply(this, arguments)\n    try { if ((o instanceof MSx || (window.ManagedMediaSource && o instanceof window.ManagedMediaSource))) post({ type: 'ms-url', ms: idOf(o), url }) } catch { /* ไม่เป็นไร */ }\n    return url\n  }\n  const oAdd = MSx.prototype.addSourceBuffer\n  MSx.prototype.addSourceBuffer = function (mime) {\n    const sb = oAdd.apply(this, arguments)\n    try { if (/^audio\\//i.test(String(mime))) { sb.__vc = { id: nextSb++, ms: idOf(this) }; post({ type: 'sb-add', sb: sb.__vc.id, ms: sb.__vc.ms, mime: String(mime) }) } } catch { /* ไม่เป็นไร */ }\n    return sb\n  }\n  const oApp = SBx.prototype.appendBuffer\n  SBx.prototype.appendBuffer = function (data) {\n    const t = this.__vc\n    if (t) {\n      try {\n        const u8 = ArrayBuffer.isView(data) ? new Uint8Array(data.buffer, data.byteOffset, data.byteLength) : new Uint8Array(data)\n        const c = u8.slice()\n        post({ type: 'sb-data', sb: t.id, ms: t.ms, off: this.timestampOffset || 0, data: c.buffer }, [c.buffer])\n      } catch { /* ไม่เป็นไร */ }\n    }\n    return oApp.apply(this, arguments)\n  }\n  if (window.ManagedMediaSource && window.ManagedMediaSource !== MSx) {\n    const M2 = window.ManagedMediaSource, a2 = M2.prototype.addSourceBuffer\n    M2.prototype.addSourceBuffer = function (mime) {\n      const sb = a2.apply(this, arguments)\n      try { if (/^audio\\//i.test(String(mime))) { sb.__vc = { id: nextSb++, ms: idOf(this) }; post({ type: 'sb-add', sb: sb.__vc.id, ms: sb.__vc.ms, mime: String(mime) }) } } catch { /* ไม่เป็นไร */ }\n      return sb\n    }\n    const S2 = window.ManagedSourceBuffer\n    if (S2 && S2.prototype.appendBuffer !== SBx.prototype.appendBuffer) {\n      const ap2 = S2.prototype.appendBuffer\n      S2.prototype.appendBuffer = function (data) {\n        const t = this.__vc\n        if (t) { try { const u8 = ArrayBuffer.isView(data) ? new Uint8Array(data.buffer, data.byteOffset, data.byteLength) : new Uint8Array(data); const c = u8.slice(); post({ type: 'sb-data', sb: t.id, ms: t.ms, off: this.timestampOffset || 0, data: c.buffer }, [c.buffer]) } catch { /* ไม่เป็นไร */ } }\n        return ap2.apply(this, arguments)\n      }\n    }\n  }\n  const oAbort = SBx.prototype.abort\n  SBx.prototype.abort = function () {\n    if (this.__vc) post({ type: 'sb-abort', sb: this.__vc.id, ms: this.__vc.ms })\n    return oAbort.apply(this, arguments)\n  }\n})()\n;(() => {\n  if (document.readyState === 'loading') return // วางทันตั้งแต่ต้น ไม่ต้องโหลดใหม่\n  try {\n    const v = document.querySelector('#movie_player video') || document.querySelector('video')\n    if (!v || !/^blob:/.test(v.currentSrc || v.src || '')) return\n    const p = document.getElementById('movie_player'), vd = p && p.getVideoData && p.getVideoData()\n    if (!vd || !vd.video_id || !p.loadVideoById) return\n    const t = p.getCurrentTime ? p.getCurrentTime() : 0, paused = v.paused\n    p.loadVideoById({ videoId: vd.video_id, startSeconds: t })\n    if (paused) setTimeout(() => { try { p.pauseVideo() } catch { /* ไม่เป็นไร */ } }, 800)\n  } catch { /* ไม่เป็นไร */ }\n})()\n"
@@ -42,7 +53,9 @@
   }
 })()
 
-;// รับไบต์เสียงจาก hook.js ตั้งแต่หน้าเริ่มโหลด (ก้อนแรกคือหัวไฟล์ ห้ามพลาด) เก็บไว้ให้โหมด AI ใน content.js ใช้
+})
+vcTry(() => {
+// รับไบต์เสียงจาก hook.js ตั้งแต่หน้าเริ่มโหลด (ก้อนแรกคือหัวไฟล์ ห้ามพลาด) เก็บไว้ให้โหมด AI ใน content.js ใช้
 (() => {
   if (window.__vcCap) return
   const cap = (window.__vcCap = { msUrls: new Map(), streams: new Map(), listeners: new Set() })
@@ -67,7 +80,9 @@
   })
 })()
 
-;// แกะเสียง AAC จากไฟล์ fMP4 ที่ YouTube ป้อนให้ MediaSource (Safari ได้ audio/mp4 mp4a.40.2 แทน webm/opus)
+})
+vcTry(() => {
+// แกะเสียง AAC จากไฟล์ fMP4 ที่ YouTube ป้อนให้ MediaSource (Safari ได้ audio/mp4 mp4a.40.2 แทน webm/opus)
 // ใช้: const d = new Mp4AacDemuxer(); d.push(u8) → คืน { config?, frames: [{ ts (วินาที), dur, data }] }
 // config = { codec: 'mp4a.40.2', sampleRate, numberOfChannels, description } ส่งให้ AudioDecoder.configure ได้ตรงๆ
 ;(function (root) {
@@ -192,12 +207,15 @@
 
 
 
-;(() => { const go = () => {
+})
+
+let vcGone = false
+const vcGo = () => { if (vcGone || !document.body) return; vcGone = true; clearInterval(vcT); vcTry(() => {
 // Vocal Cut บน YouTube — ปุ่มเปิดแผง + แผงตัดเสียงร้อง (สูตรเดียวกับ engine/dsp.py แต่ใช้โหนด Web Audio ล้วน ไม่ต้องใช้ worklet)
 (() => {
   if (window.__vocalCut) return
   window.__vocalCut = true
-  const api = typeof chrome !== 'undefined' && chrome.runtime && chrome.runtime.id ? chrome : null
+  const api = null
   const P = { on: false, level: 0, bass_keep: true, cutoff: 150, treble_keep: true, treble: 9000, mode: api ? 'ai' : 't300', strength: 1, res: 'normal', mono: false, gain_db: 0, auto: true, tab: 'cut', open: false }
   let bypass = false
 
@@ -342,6 +360,7 @@
       const wake = () => { if (c.state !== 'running') c.resume().catch(() => {}) }
       document.addEventListener('pointerdown', wake, true)
       document.addEventListener('keydown', wake, true)
+      for (const ev of ['touchend', 'click']) document.addEventListener(ev, wake, true) // iPad นับเฉพาะปล่อยนิ้ว/คลิก
     },
     // ใช้ AudioWorklet (เธรดเสียงแยก ลื่นสุด) ถ้าหน้าเว็บยอม ไม่งั้นใช้ ScriptProcessor (ใช้ได้ทุกเครื่องรวม iPad รุ่นเก่า)
     async buildSpectral() {
@@ -869,7 +888,7 @@ registerProcessor('vc-spectral', VC)`
   root.innerHTML = tt ? tt.createHTML(html) : html
   document.documentElement.appendChild(host)
   const $ = (id) => root.getElementById(id)
-  if (api) $('lico').src = api.runtime.getURL('icons/32.png'); else $('lico').hidden = true
+  if (api) $('lico').src = api.runtime.getURL('icons/32.png'); else { $('lico').hidden = true; $('launch').append(' ' + (window.__vcVer || '')) } // iPad: โชว์รุ่นบนปุ่ม
   let shown = false
 
   function paintRange(r) { r.style.setProperty('--p', ((r.value - r.min) / (r.max - r.min) * 100) + '%') }
@@ -972,11 +991,14 @@ registerProcessor('vc-spectral', VC)`
   function show(on) { shown = on; P.open = on; $('panel').classList.toggle('show', on); place(); render(); store.save() }
   function place() {
     const onWatch = !!findVideo() && (/\/watch|\/shorts\//.test(location.pathname) || location.hostname === 'music.youtube.com')
-    $('launch').style.display = !shown && onWatch && !document.fullscreenElement ? 'block' : 'none'
+    if (!host.isConnected) document.documentElement.appendChild(host) // หน้าเว็บลบแผงทิ้ง → ใส่กลับ
+    $('launch').style.display = !shown && (onWatch || !api) && !document.fullscreenElement ? 'block' : 'none'
   }
   if (api) api.runtime.onMessage.addListener((m) => { if (m && m.type === 'vc-toggle-panel') show(!shown) })
 
   store.load().then(() => { render(); if (P.open) show(true); place() })
 })()
 
-}; if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', go, { once: true }); else go() })()
+}) }
+const vcT = setInterval(vcGo, 150) // รอจนหน้ามี body (ไม่พึ่งเหตุการณ์โหลดหน้า ซึ่งอาจผ่านไปแล้วตอนแอปวางสคริปต์)
+})()
