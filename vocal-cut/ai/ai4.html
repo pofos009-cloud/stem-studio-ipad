@@ -1,0 +1,25 @@
+<!doctype html><meta charset="utf-8"><title>Vocal Cut AI (ตัวเบา)</title>
+<script type="module">
+// ตัวกลางในหน้าย่อยที่ซ่อนอยู่: รับเสียงจากสคริปต์ในหน้า YouTube → ส่งให้ worker แยก → ส่งเสียงร้องกลับ (ทุกอย่างอยู่ในเครื่อง ไม่ส่งเสียงออกไปไหน)
+const OK = /^https:\/\/(www|m|music)\.youtube\.com$|^http:\/\/127\.0\.0\.1(:\d+)?$/
+const mk = () => new Worker(new URL('./ai-worker4.js', import.meta.url), { type: 'module' })
+const w = mk()
+let w6 = null // ตัวแยก 6 แทรคทำงานคู่กันอีกแกน เปิดเมื่อใช้เท่านั้น
+let to = null
+const up = (m, t) => { if (to) parent.postMessage(Object.assign({ __vcai: 1 }, m), to, t || []) }
+const q = []
+const on = (e) => { const m = e.data, t = m.t === "out" ? (m.S || [m.L, m.R]).map((a) => a.buffer) : []; to ? up(m, t) : q.push(m) }
+w.onmessage = on
+w.onerror = (e) => { const m = { t: 'err', s: e.message || 'worker' }; to ? up(m) : q.push(m) }
+addEventListener('message', (e) => {
+  const m = e.data
+  if (e.source !== parent || !OK.test(e.origin) || !m || m.__vcaiq !== 1) return
+  to = e.origin
+  if (m.t === 'hi') { w.postMessage({ t: 'load' }); for (const x of q.splice(0)) up(x) }
+  else if (m.t === "sep" || (m.t === "stems" && w6)) (m.t === "sep" ? w : w6).postMessage(m, [m.L.buffer, m.R.buffer])
+  else if (m.t === "load6") {
+    if (!w6) { w6 = mk(); w6.onmessage = on; w6.onerror = (e) => { w6 = null; up({ t: "err6", s: e.message || "worker" }) } }
+    w6.postMessage({ t: "load6" })
+  }
+})
+</script>
