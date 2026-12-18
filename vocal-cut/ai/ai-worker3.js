@@ -1,0 +1,205 @@
+// AI ตัวเบา: Spleeter 2 stems (Deezer, MIT) รันด้วย ONNX Runtime Web (Microsoft, MIT) บนซีพียูแกนเดียว ไม่ใช้การ์ดจอ
+// รับเสียงสเตอริโอยาวไม่เกิน ~11.8 วิ → คืน "เสียงร้อง" ที่อัตราสุ่มเดิม (ดนตรี = ต้นฉบับ − เสียงร้อง ทำฝั่งผู้เรียก จึงไม่เสียรายละเอียด)
+import * as ort from './vendor/ort.wasm.min.mjs'
+ort.env.wasm.wasmPaths = new URL('./vendor/', import.meta.url).href
+ort.env.wasm.numThreads = 1
+const N = 4096, HOP = 1024, T = 512, F = 1024, H = N / 2, PAD = N - HOP
+const MODELS = ['v', 'a'], SIZE = [19681017, 19681024]
+let sess = null, loading = null
+
+async function getModel(name, onBytes, size) {
+  const url = new URL('./models/' + name + '.onnx', import.meta.url).href
+  let cache = null
+  try { cache = await caches.open('vc-ai-1'); const hit = await cache.match(url); if (hit) { const b = new Uint8Array(await hit.arrayBuffer()); onBytes(b.length); return b } } catch { cache = null }
+  const r = await fetch(url)
+  if (!r.ok) throw new Error('โหลดโมเดลไม่ได้ (' + r.status + ')')
+  const rd = r.body.getReader(), parts = []
+  let n = 0
+  for (;;) { const { done, value } = await rd.read(); if (done) break; parts.push(value); n += value.length; onBytes(value.length) }
+  const all = new Uint8Array(n); let o = 0
+  for (const p of parts) { all.set(p, o); o += p.length }
+  if (n !== (size || SIZE[MODELS.indexOf(name)])) throw new Error('ไฟล์โมเดลไม่ครบ')
+  if (cache) cache.put(url, new Response(all)).catch(() => {})
+  return all
+}
+async function load() {
+  if (sess) return sess
+  return loading || (loading = (async () => {
+    let got = 0, last = 0
+    const total = SIZE[0] + SIZE[1], s = []
+    for (const m of MODELS) {
+      const b = await getModel(m, (n) => { got += n; const p = Math.round(got / total * 100); if (p !== last) { last = p; postMessage({ t: 'prog', p }) } })
+      s.push(await ort.InferenceSession.create(b, { executionProviders: ['wasm'], graphOptimizationLevel: 'all' }))
+    }
+    sess = s; postMessage({ t: 'ready' }); return s
+  })().catch((e) => { loading = null; throw e }))
+}
+
+// ---- FFT 4096 (ซ้าย+ขวาพร้อมกันในรอบเดียว) ----
+const rev = new Uint16Array(N), cs = new Float64Array(H), sn = new Float64Array(H), win = new Float64Array(N)
+for (let i = 0; i < N; i++) { let r = 0; for (let b = 0; b < 12; b++) if (i & (1 << b)) r |= 1 << (11 - b); rev[i] = r; win[i] = 0.5 - 0.5 * Math.cos(2 * Math.PI * i / N) }
+for (let i = 0; i < H; i++) { cs[i] = Math.cos(2 * Math.PI * i / N); sn[i] = Math.sin(2 * Math.PI * i / N) }
+function fft(re, im, inv) {
+  for (let i = 0; i < N; i++) { const j = rev[i]; if (i < j) { let t = re[i]; re[i] = re[j]; re[j] = t; t = im[i]; im[i] = im[j]; im[j] = t } }
+  for (let len = 2; len <= N; len <<= 1) {
+    const h = len >> 1, st = N / len
+    for (let j = 0; j < h; j++) {
+      const c = cs[j * st], s = inv ? sn[j * st] : -sn[j * st]
+      for (let a = j; a < N; a += len) {
+        const b = a + h, xr = re[b] * c - im[b] * s, xi = re[b] * s + im[b] * c
+        re[b] = re[a] - xr; im[b] = im[a] - xi; re[a] += xr; im[a] += xi
+      }
+    }
+  }
+}
+// ---- แปลงอัตราสุ่ม 48k ↔ 44.1k (sinc 32 จุด) ----
+const gcd = (a, b) => b ? gcd(b, a % b) : a
+const banks = new Map()
+function resample(x, from, to, nOut) {
+  if (from === to) return x.slice(0, nOut)
+  const g = gcd(from, to), L = to / g, M = from / g, K = 32, key = from + '>' + to
+  let bank = banks.get(key)
+  if (!bank) {
+    bank = new Float32Array(L * K); const fc = Math.min(1, to / from) * 0.96
+    for (let p = 0; p < L; p++) {
+      let sum = 0
+      for (let k = 0; k < K; k++) { const d = k - K / 2 + 1 - p / L, u = d / (K / 2); const w = Math.abs(u) >= 1 ? 0 : 0.42 + 0.5 * Math.cos(Math.PI * u) + 0.08 * Math.cos(2 * Math.PI * u); const z = Math.PI * d * fc; const v = (Math.abs(z) < 1e-9 ? 1 : Math.sin(z) / z) * w; bank[p * K + k] = v; sum += v }
+      for (let k = 0; k < K; k++) bank[p * K + k] /= sum
+    }
+    banks.set(key, bank)
+  }
+  const y = new Float32Array(nOut), n = x.length
+  for (let i = 0; i < nOut; i++) {
+    const num = i * M, i0 = Math.floor(num / L) - K / 2 + 1, p = (num % L) * K
+    let s = 0
+    for (let k = 0; k < K; k++) { const j = i0 + k; if (j >= 0 && j < n) s += x[j] * bank[p + k] }
+    y[i] = s
+  }
+  return y
+}
+
+const A = new Float64Array(N), B = new Float64Array(N)
+async function separate(L0, R0, rate, fine) {
+  const [sv, sa] = await load()
+  const n0 = L0.length, n = Math.min(Math.ceil(n0 * 44100 / rate), T * HOP - PAD)
+  const L = resample(L0, rate, 44100, n), R = resample(R0, rate, 44100, n)
+  const frames = Math.min(T, Math.ceil((n + PAD) / HOP)), W = H + 1
+  const lr = new Float32Array(frames * W), li = new Float32Array(frames * W), rr = new Float32Array(frames * W), ri = new Float32Array(frames * W)
+  const mag = new Float32Array(2 * T * F), off = T * F
+  for (let t = 0; t < frames; t++) {
+    const s0 = t * HOP - PAD, o = t * W
+    for (let i = 0; i < N; i++) { const j = s0 + i, ok = j >= 0 && j < n; A[i] = ok ? L[j] * win[i] : 0; B[i] = ok ? R[j] * win[i] : 0 }
+    fft(A, B, false)
+    for (let k = 0; k <= H; k++) {
+      const q = (N - k) & (N - 1)
+      lr[o + k] = (A[k] + A[q]) / 2; li[o + k] = (B[k] - B[q]) / 2; rr[o + k] = (B[k] + B[q]) / 2; ri[o + k] = (A[q] - A[k]) / 2
+      if (k < F) { mag[t * F + k] = Math.hypot(lr[o + k], li[o + k]); mag[off + t * F + k] = Math.hypot(rr[o + k], ri[o + k]) }
+    }
+  }
+  const x = new ort.Tensor('float32', mag, [2, 1, T, F])
+  const run = async (s) => { const r = await s.run({ x }), y = r.y, d = y.data.slice(); y.dispose && y.dispose(); return d }
+  const V = await run(sv), M = await run(sa)
+  // โหมดละเอียด: ฟังอีกมุม (กลาง / ข้าง) แล้วแต่ละความถี่เลือกผลที่เสียงร้องเหลือน้อยกว่า
+  let V2 = null, M2 = null
+  if (fine) {
+    for (let t = 0; t < frames; t++) for (let k = 0; k < F; k++) {
+      const i = t * W + k
+      mag[t * F + k] = Math.hypot(lr[i] + rr[i], li[i] + ri[i]) / 2; mag[off + t * F + k] = Math.hypot(lr[i] - rr[i], li[i] - ri[i]) / 2
+    }
+    V2 = await run(sv); M2 = await run(sa)
+  }
+  const oL = new Float64Array(T * HOP + N), oR = new Float64Array(T * HOP + N)
+  const mk = (c, t, buf, V, M) => { // สัดส่วนเสียงร้องต่อความถี่ · สูงกว่า 11 kHz (โมเดลไม่เห็น) ใช้ค่าเฉลี่ยช่วงบนสุด
+    const o = c * off + t * F; let hi = 0
+    for (let k = 0; k < F; k++) { let v = V[o + k], m = M[o + k]; v *= Math.sqrt(v); m *= Math.sqrt(m); buf[k] = v / (v + m + 1e-10); /* ยกกำลัง 1.5: เสียงร้องเหลือน้อยลง ดนตรีเท่าเดิม (วัดกับเพลงไทย 4 เพลง) */ if (k >= F - 128) hi += buf[k] }
+    buf.fill(hi / 128, F)
+  }
+  const m0 = new Float32Array(W), m1 = new Float32Array(W), n0_ = new Float32Array(W), n1_ = new Float32Array(W)
+  for (let t = 0; t < frames; t++) {
+    mk(0, t, m0, V, M); mk(1, t, m1, V, M)
+    if (fine) { mk(0, t, n0_, V2, M2); mk(1, t, n1_, V2, M2) }
+    const o = t * W
+    for (let k = 0; k <= H; k++) {
+      let a = lr[o + k] * m0[k], b = li[o + k] * m0[k], c = rr[o + k] * m1[k], d = ri[o + k] * m1[k]
+      if (fine) {
+        const p = lr[o + k], q = li[o + k], u = rr[o + k], z = ri[o + k], g = 1 - n0_[k], h = 1 - n1_[k]
+        const mr = (p + u) / 2 * g, mi = (q + z) / 2 * g, sr = (p - u) / 2 * h, si = (q - z) / 2 * h // ดนตรีจากมุมกลาง/ข้าง
+        const x1 = mr + sr, y1 = mi + si, x2 = mr - sr, y2 = mi - si
+        if (x1 * x1 + y1 * y1 < (p - a) * (p - a) + (q - b) * (q - b)) { a = p - x1; b = q - y1 }
+        if (x2 * x2 + y2 * y2 < (u - c) * (u - c) + (z - d) * (z - d)) { c = u - x2; d = z - y2 }
+      }
+      A[k] = a - d; B[k] = b + c
+      if (k > 0 && k < H) { A[N - k] = a + d; B[N - k] = c - b }
+    }
+    fft(A, B, true)
+    const s0 = t * HOP
+    for (let i = 0; i < N; i++) { const w = win[i] / (1.5 * N); oL[s0 + i] += A[i] * w; oR[s0 + i] += B[i] * w }
+  }
+  const cut = (y) => Float32Array.from(y.subarray(PAD, PAD + n))
+  return [resample(cut(oL), 44100, rate, n0), resample(cut(oR), 44100, rate, n0)]
+}
+
+// ---- 6 แทรค: แยก "ดนตรี" (ตัดเสียงร้องออกแล้ว) เป็น กลอง / เบส / เปียโน / อื่นๆ ด้วย Spleeter 5 stems (Deezer, MIT) ย่อน้ำหนักเป็น int8 ----
+const M6 = ['piano', 'drums', 'bass', 'other'], SIZE6 = 9873289
+let sess6 = null, load6P = null
+function load6() {
+  return load6P || (load6P = (async () => {
+    let got = 0, last = 0
+    const s = []
+    for (const m of M6) {
+      const b = await getModel('s5-' + m, (n) => { got += n; const p = Math.round(got / (4 * SIZE6) * 100); if (p !== last) { last = p; postMessage({ t: 'prog6', p }) } }, SIZE6)
+      s.push(await ort.InferenceSession.create(b, { executionProviders: ['wasm'], graphOptimizationLevel: 'all' }))
+    }
+    sess6 = s; postMessage({ t: 'ready6' }); return s
+  })().catch((e) => { load6P = null; throw e }))
+}
+async function stems(L0, R0, rate) { // คืน [กลองL, กลองR, เบสL, เบสR, เปียโนL, เปียโนR] (อื่นๆ = ดนตรี − สามอย่างนี้)
+  const ss = await load6()
+  const n0 = L0.length, n = Math.min(Math.ceil(n0 * 44100 / rate), T * HOP - PAD), L = resample(L0, rate, 44100, n), R = resample(R0, rate, 44100, n)
+  const frames = Math.min(T, Math.ceil((n + PAD) / HOP)), W = H + 1, off = T * F, mag = new Float32Array(2 * off)
+  const re = new Float32Array(frames * N), im = new Float32Array(frames * N) // ซ้าย + i·ขวา
+  for (let t = 0; t < frames; t++) {
+    const s0 = t * HOP - PAD, o = t * N
+    for (let i = 0; i < N; i++) { const j = s0 + i, ok = j >= 0 && j < n; A[i] = ok ? L[j] * win[i] : 0; B[i] = ok ? R[j] * win[i] : 0 }
+    fft(A, B, false); re.set(A, o); im.set(B, o)
+    for (let k = 0; k < F; k++) { const q = (N - k) & (N - 1); mag[t * F + k] = Math.hypot(A[k] + A[q], B[k] - B[q]) / 2; mag[off + t * F + k] = Math.hypot(B[k] + B[q], A[q] - A[k]) / 2 }
+  }
+  const x = new ort.Tensor('float32', mag, [1, 2, T, F]), Y = []
+  for (const s of ss) { const r = await s.run({ x }); Y.push(r.y.data.slice()); r.y.dispose && r.y.dispose() }
+  for (let i = 0; i < 2 * off; i++) { // softmax
+    const a = Y[0][i], b = Y[1][i], c = Y[2][i], d = Y[3][i], m = Math.max(a, b, c, d), p = Math.exp(a - m), q = Math.exp(b - m), u = Math.exp(c - m), z = p + q + u + Math.exp(d - m)
+    Y[0][i] = p / z; Y[1][i] = q / z; Y[2][i] = u / z
+  }
+  const out = [], g0 = new Float32Array(W), g1 = new Float32Array(W)
+  for (const id of [1, 2, 0]) {
+    const oL = new Float64Array(T * HOP + N), oR = new Float64Array(T * HOP + N), G = Y[id]
+    for (let t = 0; t < frames; t++) {
+      for (const [g, o] of [[g0, t * F], [g1, off + t * F]]) { let hi = 0; for (let k = 0; k < F; k++) { g[k] = G[o + k]; if (k >= F - 128) hi += g[k] } g.fill(hi / 128, F) }
+      const o = t * N
+      for (let k = 0; k <= H; k++) {
+        const q = (N - k) & (N - 1), ar = re[o + k], ai = im[o + k], br = re[o + q], bi = im[o + q]
+        const a = (ar + br) / 2 * g0[k], b = (ai - bi) / 2 * g0[k], c = (ai + bi) / 2 * g1[k], d = (br - ar) / 2 * g1[k]
+        A[k] = a - d; B[k] = b + c
+        if (k > 0 && k < H) { A[N - k] = a + d; B[N - k] = c - b }
+      }
+      fft(A, B, true)
+      const s0 = t * HOP
+      for (let i = 0; i < N; i++) { const w = win[i] / (1.5 * N); oL[s0 + i] += A[i] * w; oR[s0 + i] += B[i] * w }
+    }
+    for (const y of [oL, oR]) out.push(resample(Float32Array.from(y.subarray(PAD, PAD + n)), 44100, rate, n0))
+  }
+  return out
+}
+
+let chain = Promise.resolve()
+onmessage = (e) => {
+  const m = e.data
+  if (m.t === 'load') load().catch((er) => postMessage({ t: 'err', s: String(er && er.message || er).slice(0, 200) }))
+  else if (m.t === 'load6') load6().catch((er) => postMessage({ t: 'err6', s: String(er && er.message || er).slice(0, 200) }))
+  else if (m.t === 'stems') chain = chain.then(async () => {
+    try { const t0 = performance.now(), S = await stems(m.L, m.R, m.rate); postMessage({ t: 'out', id: m.id, S, ms: Math.round(performance.now() - t0) }, S.map((a) => a.buffer)) } catch (er) { postMessage({ t: 'fail', id: m.id, s: String(er && er.message || er).slice(0, 200) }) }
+  })
+  else if (m.t === 'sep') chain = chain.then(async () => {
+    try { const t0 = performance.now(), [L, R] = await separate(m.L, m.R, m.rate, m.fine); postMessage({ t: 'out', id: m.id, L, R, ms: Math.round(performance.now() - t0) }, [L.buffer, R.buffer]) } catch (er) { postMessage({ t: 'fail', id: m.id, s: String(er && er.message || er).slice(0, 200) }) }
+  })
+}
