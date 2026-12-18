@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Vocal Cut · ตัดเสียงร้อง YouTube (iPad)
 // @description  ตัดเสียงร้องในคลิป YouTube แบบสด ปุ่ม 0% / 25% / 100% แบบกล่อง T300 — ดักเสียงที่ YouTube โหลดมาแล้วตัดในเครื่อง ไม่ใช้ AI เบามาก
-// @version      2.1.4
+// @version      2.2.0
 // @match        https://www.youtube.com/*
 // @match        https://m.youtube.com/*
 // @match        https://music.youtube.com/*
@@ -13,9 +13,14 @@
 // ==/UserScript==
 // สร้างด้วย tools/make-ipad.py จาก extension/hook.js + capture.js + lib/mp4aac.js + content.js (ห้ามแก้ตรงนี้)
 ;(() => {
+if (window.top !== window || window.__vcLoader) return
+window.__vcLoader = true
+const MINE = "2.2.0", URL_ = 'https://pofos009-cloud.github.io/stem-studio-ipad/vocal-cut/core.js'
+const embedded = () => {
+;(() => {
 if (window.top !== window || window.__vcUS) return
 window.__vcUS = true
-window.__vcVer = "2.1.4"
+window.__vcVer = "2.2.0"
 const vcBad = (e) => { // เริ่มไม่สำเร็จ → บอกบนจอ จะได้รู้ว่าติดตรงไหน
   const d = document.createElement('div')
   d.textContent = '⚠ Vocal Cut ' + window.__vcVer + ': ' + (e && e.message || e)
@@ -1304,4 +1309,25 @@ registerProcessor('vc-spectral', VC)`
 
 }) }
 const vcT = setInterval(vcGo, 150) // รอจนหน้ามี body (ไม่พึ่งเหตุการณ์โหลดหน้า ซึ่งอาจผ่านไปแล้วตอนแอปวางสคริปต์)
+})()
+}
+const newer = (a, b) => { const x = a.split('.').map(Number), y = b.split('.').map(Number); for (let i = 0; i < 3; i++) if (x[i] !== y[i]) return x[i] > y[i]; return false }
+const run = (code) => { // หน้าบังคับ Trusted Types → ผ่านนโยบายของเราเอง
+  let c = code
+  try { if (window.trustedTypes && trustedTypes.createPolicy) c = trustedTypes.createPolicy('vc-core', { createScript: (x) => x }).createScript(code) } catch { /* ใช้ข้อความตรงๆ */ }
+  ;(0, eval)(c)
+}
+const load = async () => {
+  const ac = new AbortController(), t = setTimeout(() => ac.abort(), 3000)
+  try {
+    const r = await fetch(URL_ + '?t=' + Math.floor(Date.now() / 120000), { signal: ac.signal, credentials: 'omit', referrerPolicy: 'no-referrer' })
+    if (!r.ok) return null
+    const s = await r.text(), m = /^\/\/VC-CORE (\d+\.\d+\.\d+)\n/.exec(s)
+    return m && s.trimEnd().endsWith('//VC-END') && newer(m[1], MINE) ? s : null
+  } catch { return null } finally { clearTimeout(t) }
+}
+load().then((s) => {
+  if (s) try { run(s) } catch (e) { window.__vcLoadErr = String(e) }
+  if (!window.__vcUS) embedded()
+})
 })()
