@@ -1,17 +1,198 @@
 // ==UserScript==
 // @name         Vocal Cut · ตัดเสียงร้อง YouTube (iPad)
-// @description  ตัดเสียงร้องในคลิป YouTube แบบสด ปุ่ม 0% / 25% / 100% แบบกล่อง T300 — ไม่ใช้ AI เบามาก ใช้กับ iPad รุ่นไม่แรงได้
-// @version      2.0.3
+// @description  ตัดเสียงร้องในคลิป YouTube แบบสด ปุ่ม 0% / 25% / 100% แบบกล่อง T300 — ดักเสียงที่ YouTube โหลดมาแล้วตัดในเครื่อง ไม่ใช้ AI เบามาก
+// @version      2.1.1
 // @match        https://www.youtube.com/*
 // @match        https://m.youtube.com/*
 // @match        https://music.youtube.com/*
-// @run-at       document-idle
+// @run-at       document-start
 // @inject-into  content
 // @noframes
 // @updateURL    https://pofos009-cloud.github.io/stem-studio-ipad/vocal-cut/vocal-cut.user.js
 // @downloadURL  https://pofos009-cloud.github.io/stem-studio-ipad/vocal-cut/vocal-cut.user.js
 // ==/UserScript==
-// สร้างด้วย tools/make-ipad.py จาก extension/content.js (ห้ามแก้ตรงนี้)
+// สร้างด้วย tools/make-ipad.py จาก extension/hook.js + capture.js + lib/mp4aac.js + content.js (ห้ามแก้ตรงนี้)
+
+// ---- วางตัวดักเสียงลงในหน้า YouTube จริง: ยืม nonce ของหน้า + นโยบาย Trusted Types (แบบเดียวกับ Stem Studio iPad) ----
+;(() => {
+  const HOOK = "// รันในหน้า YouTube เอง (world: MAIN) ก่อนสคริปต์ YouTube — สำเนาไบต์เสียงที่ตัวเล่นป้อนให้ MediaSource\n// ได้เสียง \"ล่วงหน้า\" ตามที่ YouTube โหลดไว้ → ส่งให้ AI ในคอมแยกก่อนถึงตำแหน่งที่เล่นจริง (แนวเดียวกับ Stem Studio)\n// ไม่แก้ข้อมูลที่ส่งให้ตัวเล่น — แค่สำเนาออกมา\n(() => {\n  if (window.__vcHook) return\n  window.__vcHook = true\n  const MSx = window.MediaSource || window.ManagedMediaSource // iPad ใช้ ManagedMediaSource\n  const SBx = window.SourceBuffer || window.ManagedSourceBuffer\n  if (!MSx || !SBx) return\n  document.documentElement.setAttribute('data-vc-hook', '1')\n  let nextMs = 1, nextSb = 1\n  const ids = new WeakMap()\n  const post = (msg, tr) => { try { window.postMessage(Object.assign({ __vc: 1 }, msg), location.origin, tr || []) } catch { /* ไม่เป็นไร */ } }\n  const idOf = (ms) => { let id = ids.get(ms); if (!id) { id = nextMs++; ids.set(ms, id) } return id }\n\n  const oUrl = URL.createObjectURL\n  URL.createObjectURL = function (o) {\n    const url = oUrl.apply(this, arguments)\n    try { if ((o instanceof MSx || (window.ManagedMediaSource && o instanceof window.ManagedMediaSource))) post({ type: 'ms-url', ms: idOf(o), url }) } catch { /* ไม่เป็นไร */ }\n    return url\n  }\n  const oAdd = MSx.prototype.addSourceBuffer\n  MSx.prototype.addSourceBuffer = function (mime) {\n    const sb = oAdd.apply(this, arguments)\n    try { if (/^audio\\//i.test(String(mime))) { sb.__vc = { id: nextSb++, ms: idOf(this) }; post({ type: 'sb-add', sb: sb.__vc.id, ms: sb.__vc.ms, mime: String(mime) }) } } catch { /* ไม่เป็นไร */ }\n    return sb\n  }\n  const oApp = SBx.prototype.appendBuffer\n  SBx.prototype.appendBuffer = function (data) {\n    const t = this.__vc\n    if (t) {\n      try {\n        const u8 = ArrayBuffer.isView(data) ? new Uint8Array(data.buffer, data.byteOffset, data.byteLength) : new Uint8Array(data)\n        const c = u8.slice()\n        post({ type: 'sb-data', sb: t.id, ms: t.ms, off: this.timestampOffset || 0, data: c.buffer }, [c.buffer])\n      } catch { /* ไม่เป็นไร */ }\n    }\n    return oApp.apply(this, arguments)\n  }\n  if (window.ManagedMediaSource && window.ManagedMediaSource !== MSx) {\n    const M2 = window.ManagedMediaSource, a2 = M2.prototype.addSourceBuffer\n    M2.prototype.addSourceBuffer = function (mime) {\n      const sb = a2.apply(this, arguments)\n      try { if (/^audio\\//i.test(String(mime))) { sb.__vc = { id: nextSb++, ms: idOf(this) }; post({ type: 'sb-add', sb: sb.__vc.id, ms: sb.__vc.ms, mime: String(mime) }) } } catch { /* ไม่เป็นไร */ }\n      return sb\n    }\n    const S2 = window.ManagedSourceBuffer\n    if (S2 && S2.prototype.appendBuffer !== SBx.prototype.appendBuffer) {\n      const ap2 = S2.prototype.appendBuffer\n      S2.prototype.appendBuffer = function (data) {\n        const t = this.__vc\n        if (t) { try { const u8 = ArrayBuffer.isView(data) ? new Uint8Array(data.buffer, data.byteOffset, data.byteLength) : new Uint8Array(data); const c = u8.slice(); post({ type: 'sb-data', sb: t.id, ms: t.ms, off: this.timestampOffset || 0, data: c.buffer }, [c.buffer]) } catch { /* ไม่เป็นไร */ } }\n        return ap2.apply(this, arguments)\n      }\n    }\n  }\n  const oAbort = SBx.prototype.abort\n  SBx.prototype.abort = function () {\n    if (this.__vc) post({ type: 'sb-abort', sb: this.__vc.id, ms: this.__vc.ms })\n    return oAbort.apply(this, arguments)\n  }\n})()\n;(() => {\n  if (document.readyState === 'loading') return // วางทันตั้งแต่ต้น ไม่ต้องโหลดใหม่\n  try {\n    const v = document.querySelector('#movie_player video') || document.querySelector('video')\n    if (!v || !/^blob:/.test(v.currentSrc || v.src || '')) return\n    const p = document.getElementById('movie_player'), vd = p && p.getVideoData && p.getVideoData()\n    if (!vd || !vd.video_id || !p.loadVideoById) return\n    const t = p.getCurrentTime ? p.getCurrentTime() : 0, paused = v.paused\n    p.loadVideoById({ videoId: vd.video_id, startSeconds: t })\n    if (paused) setTimeout(() => { try { p.pauseVideo() } catch { /* ไม่เป็นไร */ } }, 800)\n  } catch { /* ไม่เป็นไร */ }\n})()\n"
+  let pol = null
+  try { if (window.trustedTypes && trustedTypes.createPolicy) pol = trustedTypes.createPolicy('vc-hook', { createScript: (x) => x }) } catch { /* มีแล้ว */ }
+  const hooked = () => document.documentElement && document.documentElement.getAttribute('data-vc-hook') === '1'
+  let tries = 0, lastN = null
+  function inject() {
+    if (hooked()) return true
+    const ns = document.querySelector('script[nonce]')
+    const n = ns ? (ns.nonce || ns.getAttribute('nonce') || '') : ''
+    if (n === lastN || ++tries > 20) return false // ลองใหม่เฉพาะเมื่อได้ nonce ใหม่ (กันวนจนหน้าค้าง)
+    lastN = n
+    try {
+      const sc = document.createElement('script')
+      if (n) sc.nonce = n
+      sc.textContent = pol ? pol.createScript(HOOK) : HOOK
+      ;(document.head || document.documentElement).appendChild(sc)
+      sc.remove()
+    } catch { /* ยังวางไม่ได้ */ }
+    return hooked()
+  }
+  if (!inject()) {
+    const mo = new MutationObserver(() => { if (inject()) mo.disconnect() })
+    mo.observe(document, { childList: true, subtree: true })
+    setTimeout(() => mo.disconnect(), 20000)
+  }
+})()
+
+;// รับไบต์เสียงจาก hook.js ตั้งแต่หน้าเริ่มโหลด (ก้อนแรกคือหัวไฟล์ ห้ามพลาด) เก็บไว้ให้โหมด AI ใน content.js ใช้
+(() => {
+  if (window.__vcCap) return
+  const cap = (window.__vcCap = { msUrls: new Map(), streams: new Map(), listeners: new Set() })
+  window.addEventListener('message', (e) => {
+    const d = e.data
+    if (e.source !== window || !d || d.__vc !== 1) return
+    if (d.type === 'ms-url') cap.msUrls.set(d.url, d.ms)
+    else if (d.type === 'sb-add') {
+      for (const [k, o] of cap.streams) if (o.ms < d.ms - 6) cap.streams.delete(k) // คลิปเก่ามากแล้ว คืนหน่วยความจำ
+      cap.streams.set(d.sb, { ms: d.ms, mime: d.mime, items: [], bytes: 0 })
+    }
+    else if (d.type === 'sb-data' || d.type === 'sb-abort') {
+      const s = cap.streams.get(d.sb)
+      if (!s) return
+      const it = d.type === 'sb-abort' ? { abort: true } : { data: new Uint8Array(d.data), off: d.off }
+      s.items.push(it)
+      if (it.data) s.bytes += it.data.length
+      // เก็บหัวไฟล์ + ล่าสุดไม่เกิน 24 MB (Opus ~1 MB/นาที = เพลงยาวมากก็พอ)
+      while (s.bytes > 24 * 1048576 && s.items.length > 2) { const o = s.items.splice(1, 1)[0]; if (o.data) s.bytes -= o.data.length }
+    } else return
+    const st = cap.streams.get(d.sb); cap.listeners.forEach((f) => { try { f(d, st, st && st.items[st.items.length - 1]) } catch { /* ไม่เป็นไร */ } })
+  })
+})()
+
+;// แกะเสียง AAC จากไฟล์ fMP4 ที่ YouTube ป้อนให้ MediaSource (Safari ได้ audio/mp4 mp4a.40.2 แทน webm/opus)
+// ใช้: const d = new Mp4AacDemuxer(); d.push(u8) → คืน { config?, frames: [{ ts (วินาที), dur, data }] }
+// config = { codec: 'mp4a.40.2', sampleRate, numberOfChannels, description } ส่งให้ AudioDecoder.configure ได้ตรงๆ
+;(function (root) {
+  const u32 = (b, o) => ((b[o] << 24) >>> 0) + (b[o + 1] << 16) + (b[o + 2] << 8) + b[o + 3]
+  const typ = (b, o) => String.fromCharCode(b[o], b[o + 1], b[o + 2], b[o + 3])
+  const CONTAINERS = new Set(['moov', 'trak', 'mdia', 'minf', 'stbl', 'moof', 'traf', 'mvex', 'edts'])
+
+  function boxes(b, start, end, cb) {
+    let o = start
+    while (o + 8 <= end) {
+      let size = u32(b, o)
+      const t = typ(b, o + 4)
+      let hdr = 8
+      if (size === 1) { size = u32(b, o + 8) * 4294967296 + u32(b, o + 12); hdr = 16 } else if (size === 0) size = end - o
+      if (size < hdr || o + size > end) return o // ก้อนยังไม่ครบ
+      cb(t, o, o + hdr, o + size)
+      o += size
+    }
+    return o
+  }
+
+  // อ่านความยาวแบบ descriptor ของ esds
+  function descLen(b, o) { let n = 0, i = 0; for (; i < 4; i++) { const c = b[o + i]; n = (n << 7) | (c & 0x7f); if (!(c & 0x80)) break } return [n, i + 1] }
+  function parseEsds(b, s, e) {
+    let o = s + 4 // version+flags
+    while (o < e) {
+      const tag = b[o]; const [len, ll] = descLen(b, o + 1); const body = o + 1 + ll
+      if (tag === 0x03) { o = body + 3; const f = b[body + 2]; if (f & 0x80) o += 2; if (f & 0x40) o += 1 + b[o]; if (f & 0x20) o += 2; continue }
+      if (tag === 0x04) { o = body + 13; continue }
+      if (tag === 0x05) return b.slice(body, body + len)
+      o = body + len
+    }
+    return null
+  }
+
+  class Mp4AacDemuxer {
+    constructor() { this.buf = new Uint8Array(0); this.timescale = 0; this.config = null; this.trackId = 0; this.defDur = 0; this.defSize = 0 }
+
+    push(u8) {
+      const nb = new Uint8Array(this.buf.length + u8.length); nb.set(this.buf); nb.set(u8, this.buf.length); this.buf = nb
+      const b = this.buf, out = { frames: [] }
+      let moof = null
+      const used = boxes(b, 0, b.length, (t, o, s, e) => {
+        if (t === 'moov') { this.readMoov(b, s, e); out.config = this.config }
+        else if (t === 'moof') moof = this.readMoof(b, o, s, e)
+        else if (t === 'mdat' && moof) {
+          for (const r of moof) {
+            let p = r.dataStart, ts = r.base
+            for (const smp of r.samples) {
+              if (p + smp.size <= e) out.frames.push({ ts: ts / this.timescale, dur: smp.dur / this.timescale, data: b.slice(p, p + smp.size) })
+              p += smp.size; ts += smp.dur
+            }
+          }
+          moof = null
+        }
+      })
+      // เก็บเฉพาะส่วนที่ยังแกะไม่ได้ (moof ที่ยังไม่มี mdat ก็ต้องเก็บไว้ด้วย)
+      this.buf = b.slice(moof ? this.lastMoofAt : used)
+      return out
+    }
+
+    readMoov(b, s, e) {
+      const walk = (s, e) => boxes(b, s, e, (t, o, cs, ce) => {
+        if (CONTAINERS.has(t)) return walk(cs, ce)
+        if (t === 'mdhd') { const v = b[cs]; this.timescale = u32(b, cs + (v === 1 ? 20 : 12)) }
+        else if (t === 'tkhd') { const v = b[cs]; this.trackId = u32(b, cs + (v === 1 ? 20 : 12)) }
+        else if (t === 'trex') { this.defDur = u32(b, cs + 12); this.defSize = u32(b, cs + 16) }
+        else if (t === 'stsd') boxes(b, cs + 8, ce, (t2, o2, s2, e2) => {
+          if (t2 !== 'mp4a') return
+          const ch = (b[s2 + 16] << 8) | b[s2 + 17], rate = u32(b, s2 + 24) >>> 16
+          boxes(b, s2 + 28, e2, (t3, o3, s3, e3) => {
+            if (t3 !== 'esds') return
+            const asc = parseEsds(b, s3, e3)
+            this.config = { codec: 'mp4a.40.2', sampleRate: rate, numberOfChannels: ch, description: asc }
+            if (asc && asc.length >= 2) { const ot = asc[0] >> 3; this.config.codec = 'mp4a.40.' + ot }
+          })
+        })
+      })
+      walk(s, e)
+    }
+
+    readMoof(b, mo, s, e) {
+      this.lastMoofAt = mo
+      const runs = []
+      boxes(b, s, e, (t, o, cs, ce) => {
+        if (t !== 'traf') return
+        let base = 0, dDur = this.defDur, dSize = this.defSize, baseOff = mo
+        const pending = []
+        boxes(b, cs, ce, (t2, o2, s2) => {
+          const fl = (b[s2 + 1] << 16) | (b[s2 + 2] << 8) | b[s2 + 3]
+          if (t2 === 'tfhd') {
+            let p = s2 + 8
+            if (fl & 1) { baseOff = u32(b, p) * 4294967296 + u32(b, p + 4); p += 8 } // ไม่ค่อยเจอ (ไบต์นับจากต้นไฟล์) — ถือว่าก้อนนี้เริ่มที่ 0
+            if (fl & 2) p += 4
+            if (fl & 8) { dDur = u32(b, p); p += 4 }
+            if (fl & 0x10) { dSize = u32(b, p); p += 4 }
+          } else if (t2 === 'tfdt') base = b[s2] === 1 ? u32(b, s2 + 4) * 4294967296 + u32(b, s2 + 8) : u32(b, s2 + 4)
+          else if (t2 === 'trun') {
+            const n = u32(b, s2 + 4); let p = s2 + 8, dataOff = 0
+            if (fl & 1) { dataOff = u32(b, p) | 0; p += 4 }
+            if (fl & 4) p += 4
+            const samples = []
+            for (let i = 0; i < n; i++) {
+              let dur = dDur, size = dSize
+              if (fl & 0x100) { dur = u32(b, p); p += 4 }
+              if (fl & 0x200) { size = u32(b, p); p += 4 }
+              if (fl & 0x400) p += 4
+              if (fl & 0x800) p += 4
+              samples.push({ dur, size })
+            }
+            pending.push({ dataOff, samples })
+          }
+        })
+        for (const r of pending) { runs.push({ base, dataStart: baseOff + r.dataOff, samples: r.samples }); for (const x of r.samples) base += x.dur }
+      })
+      return runs
+    }
+  }
+  root.Mp4AacDemuxer = Mp4AacDemuxer
+  if (typeof module !== 'undefined') module.exports = { Mp4AacDemuxer }
+})(typeof self !== 'undefined' ? self : globalThis)
+
+
+
+;(() => { const go = () => {
 // Vocal Cut บน YouTube — ปุ่มเปิดแผง + แผงตัดเสียงร้อง (สูตรเดียวกับ engine/dsp.py แต่ใช้โหนด Web Audio ล้วน ไม่ต้องใช้ worklet)
 (() => {
   if (window.__vocalCut) return
@@ -148,12 +329,14 @@
       hiL.connect(merge, 0, 0); hiR.connect(merge, 0, 1)
       LL.connect(merge, 0, 0); RL.connect(merge, 0, 0); lowL.connect(merge, 0, 0)
       LR.connect(merge, 0, 1); RR.connect(merge, 0, 1); lowR.connect(merge, 0, 1)
-      const mix = g(), auto = g()
+      const mix = g(), auto = g(), elG = g()
+      const anEl = c.createAnalyser(); anEl.fftSize = 1024 // ตรวจว่าเสียงวิดีโอผ่านเข้าระบบเสียงของเราไหม
+      elG.connect(inp) // เสียงจากตัววิดีโอโดยตรง (iPad: ปิดเมื่อมีเสียงที่ดักมาแทน)
       merge.connect(out); out.connect(mix); mix.connect(auto); auto.connect(lim); lim.connect(c.destination)
       const spOut = g(0); spOut.connect(mix)
       const anOut = c.createAnalyser(); anOut.fftSize = 2048; mix.connect(anOut) // วัดความดังหลังตัด → ชดเชยอัตโนมัติ
       const an = c.createAnalyser(); an.fftSize = 1024; inp.connect(an) // ตรวจว่าได้เสียงคลิปจริงไหม
-      this.nodes = { inp, LL, RL, LR, RR, lowL, lowR, bq1, bq2, hiL, hiR, hq1, hq2, out, an, spOut, auto, anOut, mix, lim }
+      this.nodes = { anEl, elG, inp, LL, RL, LR, RR, lowL, lowR, bq1, bq2, hiL, hiR, hq1, hq2, out, an, spOut, auto, anOut, mix, lim }
       this.buildSpectral()
       // ถ้าเสียงยังไม่เริ่ม (เบราว์เซอร์รอการคลิก) คลิก/กดปุ่มใดๆ บนหน้าจะปลุกให้ทำงาน
       const wake = () => { if (c.state !== 'running') c.resume().catch(() => {}) }
@@ -207,7 +390,7 @@ registerProcessor('vc-spectral', VC)`
       if (this.srcs.has(el)) return
       try {
         const s = this.ctx.createMediaElementSource(el)
-        s.connect(this.nodes.inp)
+        s.connect(this.nodes.elG); s.connect(this.nodes.anEl)
         this.srcs.set(el, s)
         this.err = ''
       } catch (e) {
@@ -262,7 +445,9 @@ registerProcessor('vc-spectral', VC)`
   const b64e = (buf) => { const u = new Uint8Array(buf); let s = ''; for (let i = 0; i < u.length; i += 0x8000) s += String.fromCharCode.apply(null, u.subarray(i, i + 0x8000)); return btoa(s) }
   const b64d = (str) => { const s = atob(str), u = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) u[i] = s.charCodeAt(i); return u.buffer }
   const aiMsg = (m) => new Promise((ok) => { try { api.runtime.sendMessage(Object.assign({ type: 'vc-ai' }, m), (r) => ok(r || { ok: false, error: api.runtime.lastError && api.runtime.lastError.message })) } catch (e) { ok({ ok: false, error: String(e) }) } })
-  function aiWanted() { return !!api && P.on && P.mode === 'ai' }
+  // iPad (สคริปต์ Userscripts): ไม่มีคอมช่วย → ใช้เสียงที่ดักจาก YouTube ป้อนเข้าตัวตัด T300 แทนเสียงจากตัววิดีโอ (Safari ส่งเสียงวิดีโอให้ Web Audio ไม่ได้ทุกเครื่อง)
+  const capLocal = () => !api && !!window.__vcCap && document.documentElement.getAttribute('data-vc-hook') === '1' && !window.__vcNoCap
+  function aiWanted() { return P.on && (api ? P.mode === 'ai' : capLocal()) }
   async function aiPing() {
     if (Date.now() - AIX.pingAt < 4000) return
     AIX.pingAt = Date.now()
@@ -281,9 +466,10 @@ registerProcessor('vc-spectral', VC)`
       if (idx + i < 0) { i++; continue }
       const g = idx + i, pg = Math.floor(g / R), o = g - pg * R
       let p = AIX.pages.get(pg)
-      if (!p) { p = { L: new Float32Array(R), R: new Float32Array(R), f: new Uint8Array(R / 960) }; AIX.pages.set(pg, p) }
+      if (!p) { const Arr = api ? Float32Array : Int16Array; p = { L: new Arr(R), R: new Arr(R), f: new Uint8Array(Math.ceil(R / 960)) }; AIX.pages.set(pg, p) }
       const len = Math.min(n - i, R - o)
-      p.L.set(planes[0].subarray(i, i + len), o); p.R.set(planes[1].subarray(i, i + len), o)
+      if (api) { p.L.set(planes[0].subarray(i, i + len), o); p.R.set(planes[1].subarray(i, i + len), o) }
+      else for (let q = 0; q < len; q++) { p.L[o + q] = Math.max(-1, Math.min(1, planes[0][i + q])) * 32767; p.R[o + q] = Math.max(-1, Math.min(1, planes[1][i + q])) * 32767 }
       for (let f = Math.floor(o / 960); f <= Math.floor((o + len - 1) / 960); f++) p.f[f] = 1
       i += len
     }
@@ -301,20 +487,56 @@ registerProcessor('vc-spectral', VC)`
     const L = new Float32Array(n), Rr = new Float32Array(n)
     for (let i = 0; i < n; ) {
       const g = s0 + i, pg = Math.floor(g / R), o = g - pg * R, len = Math.min(n - i, R - o), p = AIX.pages.get(pg)
-      if (p) { L.set(p.L.subarray(o, o + len), i); Rr.set(p.R.subarray(o, o + len), i) }
+      if (p && api) { L.set(p.L.subarray(o, o + len), i); Rr.set(p.R.subarray(o, o + len), i) }
+      else if (p) for (let q = 0; q < len; q++) { L[i + q] = p.L[o + q] / 32767; Rr[i + q] = p.R[o + q] / 32767 }
       i += len
     }
     return [L, Rr]
   }
+  AIX.read = (a, b) => aiRead(a, b) // ใช้ตรวจ
   // ---- แกะ WebM/Opus ที่ดักได้ → PCM ----
   function aiFeed(sbId, s, it) {
     if (s.ms !== AIX.ms) return
     let st = AIX.streams.get(sbId)
     if (!st) {
-      if (!/webm/i.test(s.mime) || !/opus/i.test(s.mime)) { AIX.err = 'คลิปนี้ไม่ใช่เสียง Opus — ใช้แบบ T300 แทน'; return }
-      st = { demux: new AIX.mods.WebmDemuxer(), dec: null, cfg: null, configured: false }
-      st.dec = new AIX.mods.OpusDecoder((ts, planes) => aiWrite(ts, planes), () => {})
-      AIX.streams.set(sbId, st)
+      if (/mp4/i.test(s.mime)) { // Safari/iPad: YouTube ส่งเสียง AAC ใน MP4
+        const Dm = globalThis.Mp4AacDemuxer || (AIX.mods && AIX.mods.Mp4AacDemuxer)
+        if (!Dm || typeof AudioDecoder === 'undefined') { AIX.err = 'เครื่องนี้ถอดเสียง AAC ไม่ได้ (ต้อง iPadOS 26 ขึ้นไป)'; return }
+        st = { aac: true, demux: new Dm(), dec: null, cfg: null, last: null }
+        st.fresh = () => { // ตัวถอดเสียงนับเวลาต่อเนื่องเอง ไม่สนใจช่วงที่ข้าม → เริ่มตัวใหม่ทุกครั้งที่เวลากระโดด (เลื่อนเพลง)
+          const old = st.dec
+          if (old && old.state === 'configured') old.flush().catch(() => {}).then(() => { try { old.close() } catch { /* ปิดแล้ว */ } })
+          st.dec = new AudioDecoder({
+            output: (ad) => {
+              try { if (AIX.streams.get(sbId) !== st) return; const n = ad.numberOfFrames, ch = ad.numberOfChannels, pl = []; for (let c = 0; c < 2; c++) { const a = new Float32Array(n); ad.copyTo(a, { planeIndex: Math.min(c, ch - 1), format: 'f32-planar' }); pl.push(a) } aiWrite(ad.timestamp / 1e6, pl) } finally { ad.close() }
+            },
+            error: (e) => { AIX.err = 'ถอดเสียงไม่ได้: ' + (e.message || e) },
+          })
+          st.dec.configure(st.cfg); st.last = null
+        }
+        AIX.streams.set(sbId, st)
+      } else if (/webm/i.test(s.mime) && /opus/i.test(s.mime) && AIX.mods && AIX.mods.WebmDemuxer) {
+        st = { demux: new AIX.mods.WebmDemuxer(), dec: null, cfg: null, configured: false }
+        st.dec = new AIX.mods.OpusDecoder((ts, planes) => aiWrite(ts, planes), () => {})
+        AIX.streams.set(sbId, st)
+      } else { AIX.err = 'คลิปนี้ไม่ใช่เสียงที่รองรับ — ใช้แบบ T300 แทน'; return }
+    }
+    if (st.aac) {
+      if (it.abort) { st.demux.buf = new Uint8Array(0); return }
+      const r = st.demux.push(it.data)
+      if (r.config) {
+        if (AIX.R !== r.config.sampleRate) { AIX.R = r.config.sampleRate; AIX.pages.clear(); AIX.blocks.clear() }
+        st.cfg = r.config; st.last = null
+        try { st.fresh() } catch (e) { AIX.err = 'ถอดเสียงไม่ได้: ' + (e.message || e); return }
+      }
+      if (!st.cfg) return
+      for (const f of r.frames) {
+        const ts = f.ts + (it.off || 0)
+        if (st.dec.state !== 'configured' || (st.last != null && Math.abs(ts - st.last) > 0.05)) { try { st.fresh() } catch { return } }
+        st.dec.decode(new EncodedAudioChunk({ type: 'key', timestamp: Math.round(ts * 1e6), duration: Math.round(f.dur * 1e6), data: f.data }))
+        st.last = ts + f.dur
+      }
+      return
     }
     if (it.abort) { st.demux.resetBytes(); return }
     for (const ev of st.demux.push(it.data)) {
@@ -326,12 +548,13 @@ registerProcessor('vc-spectral', VC)`
     }
   }
   async function aiEnsure(v) {
+    if (!AIX.mods && !api) AIX.mods = {}
     if (!AIX.mods) {
       const [w, d] = await Promise.all([import(api.runtime.getURL('lib/webm.js')), import(api.runtime.getURL('lib/decoder.js'))])
       AIX.mods = { WebmDemuxer: w.WebmDemuxer, OpusDecoder: d.OpusDecoder }
     }
     const cap = window.__vcCap
-    if (!cap) { AIX.err = 'โหลดหน้าใหม่ (F5) เพื่อเปิดโหมด AI'; return false }
+    if (!cap) { AIX.err = api ? 'โหลดหน้าใหม่ (F5) เพื่อเปิดโหมด AI' : ''; return false }
     const ms = cap.msUrls.get(v.src)
     if (ms == null) return false
     if (ms !== AIX.ms) {
@@ -343,7 +566,7 @@ registerProcessor('vc-spectral', VC)`
       AIX.pages = old ? old.pages : new Map(); AIX.blocks = old ? old.blocks : new Map(); AIX.streams = new Map()
       if (old) AIX.cache.delete(ms)
       for (const [sb, s] of cap.streams) if (s.ms === ms) for (const it of s.items) aiFeed(sb, s, it) // ย้อนป้อนที่โหลดมาแล้ว (รวมช่วงที่โหลดระหว่างโฆษณา)
-      while (AIX.cache.size > 1) AIX.cache.delete(AIX.cache.keys().next().value) // เก็บคลิปก่อนหน้าไว้ 1 คลิป
+      while (AIX.cache.size > (api ? 1 : 0)) AIX.cache.delete(AIX.cache.keys().next().value) // เก็บคลิปก่อนหน้าไว้ 1 คลิป
     }
     if (!AIX.listening) { AIX.listening = true; cap.listeners.add((d, s, it) => { if (aiWanted() && s && it && d.sb != null) aiFeed(d.sb, s, it) }) }
     return true
@@ -370,6 +593,13 @@ registerProcessor('vc-spectral', VC)`
       blk.st = 'err'; blk.at = Date.now(); AIX.err = 'AI: ' + (e.message || e)
     } finally { AIX.inflight-- }
   }
+  function capBlock(k) {
+    const B = AIX.B, a = k * B, b = Math.min(AIX.dur, a + B)
+    const [L, R] = aiRead(a, b), m = L.length
+    if (!m) return
+    const bm = A.ctx.createBuffer(2, m, AIX.R); bm.copyToChannel(L, 0); bm.copyToChannel(R, 1)
+    AIX.blocks.set(k, { st: 'ok', m: bm, v: null }); AIX.done++
+  }
   // ---- เล่นให้ตรงกับภาพ ----
   function aiStop() {
     for (const ns of AIX.nodes.values()) ns.forEach((s) => { try { s.stop() } catch { /* ไม่เป็นไร */ } })
@@ -378,36 +608,39 @@ registerProcessor('vc-spectral', VC)`
   function aiGains() {
     if (!AIX.gV) return
     const t = A.ctx.currentTime, v = A.el
-    const vol = v ? (v.muted ? 0 : v.volume) : 1 // ตามระดับเสียงของ YouTube (แถบเสียง + ปรับความดังอัตโนมัติ) เหมือนเสียงคลิปจริง
+    const vol = v ? (v.muted && !AIX.weMuted ? 0 : v.volume) : 1 // (iPad ไม่แตะปุ่มเสียงของ YouTube — ปิดเสียงต้นฉบับด้วย elG แทน) // ตามระดับเสียงของ YouTube (แถบเสียง + ปรับความดังอัตโนมัติ) เหมือนเสียงคลิปจริง
     AIX.gV.gain.setTargetAtTime((bypass ? 1 : P.level) * vol, t, 0.01)
     AIX.gM.gain.setTargetAtTime(vol, t, 0.01)
   }
   function aiSetCover(c) {
+    if (!c && AIX.weMuted) { AIX.weMuted = false; if (A.el) A.el.muted = false }
     if (AIX.cover === c && A.nodes) return
-    AIX.cover = c; A.aiCover = c
+    AIX.cover = c; A.aiCover = !api ? false : c
+    if (A.nodes && !api) { A.nodes.elG.gain.setTargetAtTime(c ? 0 : 1, A.ctx.currentTime, 0.008); return } // iPad: เสียงจากตัววิดีโอปิด ใช้เสียงที่ดักมาแทน
     if (A.nodes) A.nodes.mix.gain.setTargetAtTime(c ? 0 : 1, A.ctx.currentTime, 0.008) // เสียงจากวิดีโอ (สำรองแบบ T300) ปิดเมื่อ AI มีท่อนนี้
   }
   async function aiTick() {
     if (!aiWanted() || !A.ctx || !A.nodes) { if (AIX.nodes.size || AIX.cover) { aiStop(); aiSetCover(false) } return }
-    aiPing()
-    const v = A.el
-    if (!v || !AIX.server) { aiStop(); aiSetCover(false); return }
+    if (api) aiPing()
+    const v = A.el || findVideo()
+    if (!v || (api && !AIX.server)) { aiStop(); aiSetCover(false); return }
     if (document.querySelector('#movie_player.ad-showing, #movie_player.ad-interrupting')) { aiStop(); aiSetCover(false); return } // โฆษณา: ไม่แยก ไม่ทิ้งงานของเพลง
     if (!(await aiEnsure(v))) { aiStop(); aiSetCover(false); return }
-    if (!AIX.gV) { AIX.gV = A.ctx.createGain(); AIX.gM = A.ctx.createGain(); AIX.gV.connect(A.nodes.lim); AIX.gM.connect(A.nodes.lim) }
+    if (!AIX.gV) { AIX.gV = A.ctx.createGain(); AIX.gM = A.ctx.createGain(); const to = api ? A.nodes.lim : A.nodes.inp; AIX.gV.connect(to); AIX.gM.connect(to) } // iPad: เสียงที่ดักมาเข้าตัวตัด T300
     aiGains()
     AIX.dur = Number.isFinite(v.duration) ? v.duration : 0
     if (!AIX.dur) return
     const B = AIX.B, T = v.currentTime, k0 = Math.floor(T / B)
     // ขอแยกท่อนข้างหน้า (ใกล้สุดก่อน) ทีละไม่เกิน 2 งาน
-    for (let k = k0; k <= k0 + 12 && k * B < AIX.dur && AIX.inflight < 2; k++) {
+    if (!api) for (let k = k0; k <= k0 + 3 && k * B < AIX.dur; k++) { if (!AIX.blocks.has(k) && aiCovered(k * B, Math.min(AIX.dur, (k + 1) * B))) capBlock(k) }
+    else for (let k = k0; k <= k0 + 12 && k * B < AIX.dur && AIX.inflight < 2; k++) {
       const b = AIX.blocks.get(k)
       if (b && (b.st !== 'err' || Date.now() - b.at < 3000)) continue
       const w1 = Math.min(AIX.dur, (k + 1) * B + AIX.M)
       if (aiCovered(Math.max(0, k * B - AIX.M), w1)) aiRequest(k)
     }
     const ad = document.querySelector('#movie_player.ad-showing')
-    if (v.paused || v.seeking || v.playbackRate !== 1 || ad) { aiStop(); aiSetCover(!!(AIX.blocks.get(k0) || {}).v && !ad); return }
+    if (v.paused || v.seeking || v.playbackRate !== 1 || ad) { aiStop(); aiSetCover(!!(AIX.blocks.get(k0) || {}).m && !ad && v.playbackRate === 1); return }
     const now = A.ctx.currentTime
     if (AIX.anchor) {
       const d = AIX.anchor.vt + (now - AIX.anchor.ct) - T
@@ -422,11 +655,11 @@ registerProcessor('vc-spectral', VC)`
     if (!AIX.anchor) { AIX.anchor = { ct: now + 0.05, vt: T + 0.05 }; AIX.resets = (AIX.resets || 0) + 1 }
     for (let k = k0; k <= k0 + 1; k++) {
       const b = AIX.blocks.get(k)
-      if (!b || !b.v || AIX.nodes.has(k)) continue
+      if (!b || !b.m || AIX.nodes.has(k)) continue
       let when = AIX.anchor.ct + (k * B - AIX.anchor.vt), inside = 0
       if (when < now + 0.02) { inside = now + 0.02 - when; when = now + 0.02 }
-      if (inside >= b.v.duration) continue
-      const ns = [[b.v, AIX.gV], [b.m, AIX.gM]].map(([buf, g]) => { const s = A.ctx.createBufferSource(); s.buffer = buf; s.connect(g); s.start(when, inside); return s })
+      if (inside >= b.m.duration) continue
+      const ns = (b.v ? [[b.v, AIX.gV], [b.m, AIX.gM]] : [[b.m, AIX.gM]]).map(([buf, g]) => { const s = A.ctx.createBufferSource(); s.buffer = buf; s.connect(g); s.start(when, inside); return s })
       ns.when = when; AIX.nodes.set(k, ns)
     }
     for (const k of AIX.nodes.keys()) if (k < k0 - 1) AIX.nodes.delete(k)
@@ -434,15 +667,20 @@ registerProcessor('vc-spectral', VC)`
     aiSetCover(!!cur)
     for (const k of AIX.blocks.keys()) if (k < k0 - 3) AIX.blocks.delete(k) // ท่อนที่ผ่านไปแล้ว คืนหน่วยความจำ (เลื่อนย้อนกลับก็แยกใหม่ได้)
   }
-  if (api) setInterval(() => { aiTick().catch((e) => { AIX.err = 'AI: ' + (e.message || e) }) }, 120)
+  setInterval(() => { aiTick().catch((e) => { AIX.err = 'AI: ' + (e.message || e) }) }, 120)
   function aiStatus() {
-    if (!api) return ''
+    if (!api) {
+      if (!P.on) return ''
+      if (!capLocal()) return '⚠ ดักเสียงจาก YouTube ไม่ได้ — ใช้เสียงจากวิดีโอโดยตรง (ถ้ายังได้ยินเสียงร้องเท่าเดิม ให้รีเฟรชหน้า)'
+      if (AIX.err) return AIX.err
+      return AIX.cover ? '🎤 ตัดเสียงจากเสียงที่ดักมา (ทำงานแล้ว)' : '⏳ กำลังเตรียมเสียง… (เปิดคลิปใหม่หรือเลื่อนเพลงจะใช้เวลา 1–2 วิ)'
+    }
     if (!AIX.server) return '⚠ ยังไม่ได้เปิด "Vocal Cut AI (iPad)" ในคอม — ดับเบิลคลิกไอคอนบนเดสก์ท็อป (ระหว่างนี้ใช้แบบ T300)'
     if (AIX.err) return AIX.err
     const v = A.el, B = AIX.B
     if (!v || !AIX.dur) return '🤖 AI พร้อม (' + (AIX.server.backend || '') + ')'
     let ahead = 0
-    for (let k = Math.floor(v.currentTime / B); AIX.blocks.get(k) && AIX.blocks.get(k).v; k++) ahead++
+    for (let k = Math.floor(v.currentTime / B); AIX.blocks.get(k) && AIX.blocks.get(k).m; k++) ahead++
     return (AIX.cover ? '🤖 กำลังเล่นเสียงที่ AI แยก' : '⏳ AI กำลังแยกท่อนนี้ (ใช้ T300 ชั่วคราว)') + ` · แยกล่วงหน้าแล้ว ${Math.max(0, ahead * B - (v.currentTime % B)).toFixed(0)} วิ`
   }
   function findVideo() {
@@ -462,6 +700,12 @@ registerProcessor('vc-spectral', VC)`
       const msg = 'ไม่ได้รับเสียงจากคลิป — เครื่องนี้อาจส่งเสียงวิดีโอให้ตัวตัดไม่ได้ ลองกดหยุดแล้วเล่นใหม่ หรือรีเฟรชหน้า'
       if (silentFor >= 4 && !A.err) A.err = msg
       else if (silentFor === 0 && A.err === msg) A.err = ''
+    }
+    // iPad: Safari ไม่ส่งเสียงวิดีโอผ่านเรา = ปิดต้นฉบับด้วย elG ไม่ได้ (จะได้ยินเสียงร้องเท่าเดิม) → ปิดเสียงที่ตัววิดีโอแทน
+    if (!api && A.nodes && v && !v.paused && AIX.cover && !AIX.weMuted && !v.muted) {
+      const pk = (an) => { const b = new Float32Array(an.fftSize); an.getFloatTimeDomainData(b); let m = 0; for (const x of b) m = Math.max(m, Math.abs(x)); return m }
+      AIX.deaf = pk(A.nodes.an) > 1e-3 && (!A.srcs.has(v) || pk(A.nodes.anEl) < 1e-5) ? (AIX.deaf || 0) + 1 : 0
+      if (AIX.deaf >= 2) { AIX.weMuted = true; v.muted = true; A.err = ''; aiGains() }
     }
     place()
     if (shown) paintStatus()
@@ -646,7 +890,7 @@ registerProcessor('vc-spectral', VC)`
     $('resH').hidden = $('resC').hidden = P.mode !== 'fine'
     root.querySelector('.msel').classList.toggle('noai', !api)
     $('rngBox').hidden = P.mode === 'ai'
-    $('aiSt').hidden = P.mode !== 'ai'
+    $('aiSt').hidden = api ? P.mode !== 'ai' : !P.on // iPad: บอกว่าตัดจากเสียงที่ดักมาได้หรือยัง
     root.querySelectorAll('[data-r="80,16000"],[data-r="150,12000"]').forEach((b) => b.hidden = P.mode === 't300')
     $('rngHint').textContent = { '250,5000': 'ดนตรีใกล้ต้นฉบับสุด แต่เสียงร้องเหลือมากขึ้น', '150,9000': 'สมดุล (ค่าที่จูนแล้ว: ตัดเสียงร้องลึก เก็บเบสกับฉาบไว้)', '150,12000': 'ตัดเสียงร้องได้มากขึ้น ดนตรีบางลง', '80,16000': 'ตัดมากสุด แต่ดนตรีหายมาก (เบส/ฉาบโดนด้วย)' }[`${P.cutoff},${P.treble}`] || 'ปรับเองในแท็บปรับแต่ง'
     $('cT').checked = P.treble_keep; $('rT').value = P.treble; $('rT').disabled = !P.treble_keep; $('vT').textContent = (P.treble / 1000) + ' kHz'
@@ -660,7 +904,7 @@ registerProcessor('vc-spectral', VC)`
     paintStatus()
   }
   function paintStatus() {
-    if (P.mode === 'ai' && $('aiSt')) $('aiSt').textContent = aiStatus()
+    if ((P.mode === 'ai' || !api) && $('aiSt')) { $('aiSt').textContent = aiStatus(); if (!api) $('aiSt').hidden = !P.on }
     $('err').hidden = !A.err; $('err').textContent = A.err
     const v = findVideo()
     $('sV').textContent = !A.ctx ? 'ยังไม่ได้ต่อเสียง' : A.srcs.has(v) ? '🟢 ต่อเสียงคลิปแล้ว' : '⚪ ไม่พบวิดีโอ'
@@ -734,3 +978,5 @@ registerProcessor('vc-spectral', VC)`
 
   store.load().then(() => { render(); if (P.open) show(true); place() })
 })()
+
+}; if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', go, { once: true }); else go() })()
