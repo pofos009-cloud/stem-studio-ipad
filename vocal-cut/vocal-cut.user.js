@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Vocal Cut · ตัดเสียงร้อง YouTube (iPad)
 // @description  ตัดเสียงร้องในคลิป YouTube แบบสด ปุ่ม 0% / 25% / 100% แบบกล่อง T300 — ดักเสียงที่ YouTube โหลดมาแล้วตัดในเครื่อง ไม่ใช้ AI เบามาก
-// @version      2.7.0
+// @version      3.0.0
 // @match        https://www.youtube.com/*
 // @match        https://m.youtube.com/*
 // @match        https://music.youtube.com/*
@@ -15,16 +15,16 @@
 ;(() => {
 if (window.top !== window || window.__vcLoader) return
 window.__vcLoader = true
-const MINE = "2.7.0", URL_ = 'https://pofos009-cloud.github.io/stem-studio-ipad/vocal-cut/core.js'
+const MINE = "3.0.0", URL_ = 'https://pofos009-cloud.github.io/stem-studio-ipad/vocal-cut/core.js'
 const embedded = () => {
 ;(() => {
 if (window.top !== window || window.__vcUS) return
-window.__vcOld = ["2.6.0", "2.5.0", "2.4.0", "2.3.0", "2.2.0"]
+window.__vcOld = ["2.7.0", "2.6.0", "2.5.0", "2.4.0", "2.3.0", "2.2.0"]
 const latest = () => {
 ;(() => {
 if (window.top !== window || window.__vcUS) return
 window.__vcUS = true
-window.__vcVer = "2.7.0"
+window.__vcVer = "3.0.0"
 const vcBad = (e) => { // เริ่มไม่สำเร็จ → บอกบนจอ จะได้รู้ว่าติดตรงไหน
   const d = document.createElement('div')
   d.textContent = '⚠ Vocal Cut ' + window.__vcVer + ': ' + (e && e.message || e)
@@ -511,7 +511,7 @@ const vcGo = () => { if (vcGone || !document.body) return; vcGone = true; clearI
   if (window.__vocalCut) return
   window.__vocalCut = true
   const api = null
-  const P = { on: false, level: 0, bass_keep: true, cutoff: 150, treble_keep: true, treble: 9000, mode: 'ai', aiq: 'smart', ahead: true, six: false, mx: [0, 0, 1, 1, 1, 1], eq: null, theme: 'teal', fx: 'full', viz: 'bars', mini: false, strength: 1, res: 'normal', mono: false, gain_db: 0, auto: true, tab: 'cut', open: false }
+  const P = { on: false, level: 0, bass_keep: true, cutoff: 150, treble_keep: true, treble: 9000, mode: 'ai', aiq: 'smart', ahead: true, six: false, mx: [0, 0, 1, 1, 1, 1], eq: null, live: null, power: 'auto', cache: true, theme: 'teal', fx: 'full', viz: 'bars', mini: false, strength: 1, res: 'normal', mono: false, gain_db: 0, auto: true, tab: 'cut', open: false }
   let bypass = false
 
   // ---------- เก็บค่า ----------
@@ -649,11 +649,11 @@ const vcGo = () => { if (vcGone || !document.body) return; vcGone = true; clearI
       elG.connect(inp) // เสียงจากตัววิดีโอโดยตรง (iPad: ปิดเมื่อมีเสียงที่ดักมาแทน)
       const bus = g(), eqDry = g(); bus.connect(eqDry); eqDry.connect(lim) // ทางผ่านไป EQ (ปิดอยู่ = ผ่านตรง)
       const anFx = c.createAnalyser(); anFx.fftSize = 2048; anFx.smoothingTimeConstant = 0.72; lim.connect(anFx) // ไว้วาดแสงตามเพลง
-      merge.connect(out); out.connect(mix); mix.connect(auto); auto.connect(bus); lim.connect(c.destination)
+      merge.connect(out); out.connect(mix); const lvDry = g(); lvDry.connect(bus); mix.connect(auto); auto.connect(lvDry); lim.connect(c.destination)
       const spOut = g(0); spOut.connect(mix)
       const anOut = c.createAnalyser(); anOut.fftSize = 2048; mix.connect(anOut) // วัดความดังหลังตัด → ชดเชยอัตโนมัติ
       const an = c.createAnalyser(); an.fftSize = 1024; inp.connect(an) // ตรวจว่าได้เสียงคลิปจริงไหม
-      this.nodes = { anEl, elG, inp, LL, RL, LR, RR, lowL, lowR, bq1, bq2, hiL, hiR, hq1, hq2, out, an, spOut, auto, anOut, mix, lim: bus, limR: lim, eqDry, anFx }
+      this.nodes = { anEl, elG, inp, LL, RL, LR, RR, lowL, lowR, bq1, bq2, hiL, hiR, hq1, hq2, out, an, spOut, auto, anOut, mix, lim: bus, limR: lim, eqDry, anFx, lvDry }
       this.buildSpectral()
       // ถ้าเสียงยังไม่เริ่ม (เบราว์เซอร์รอการคลิก) คลิก/กดปุ่มใดๆ บนหน้าจะปลุกให้ทำงาน
       const wake = () => { if (c.state !== 'running') c.resume().catch(() => {}) }
@@ -957,7 +957,7 @@ registerProcessor('vc-spectral', VC)`
     f.style.cssText = 'position:fixed;left:0;bottom:0;width:2px;height:2px;border:0;opacity:.01;pointer-events:none;z-index:-1'
     f.setAttribute('aria-hidden', 'true'); f.tabIndex = -1
     f.onload = () => { try { f.contentWindow.postMessage({ __vcaiq: 1, t: 'hi' }, org) } catch { /* รอ timeout */ } }
-    f.src = LA.BASE + 'ai4.html?v=' + (window.__vcVer || '')
+    f.src = LA.BASE + 'ai5.html?v=' + (window.__vcVer || '')
     document.documentElement.appendChild(f)
   }
   if (!api) window.addEventListener('message', (e) => {
@@ -991,7 +991,7 @@ registerProcessor('vc-spectral', VC)`
       const [L, Rr] = aiRead(w0, w1), len0 = L.length
       const r = await laAsk(L, Rr, R, laMode(q))
       if (q === 2) { LA.msFine = r.ms; LA.slow = r.ms > n * B * 900 } else LA.ms = r.ms // ละเอียดช้ากว่าเวลาจริง → กลับไปใช้แบบเร็วเอง
-      LA.runs = (LA.runs || 0) + 1
+      LA.runs = (LA.runs || 0) + 1; if (r.how) LA.saved = (LA.saved || 0) + 1
       if (AIX.ai !== map || AIX.R !== R) return
       const X = Math.round(0.04 * R), old = LA.tail.get(k), oa = Math.round((a - w0) * R)
       if (old && old.map === map) for (let i = 0; i < old.L.length; i++) { const w = i / X; r.L[oa + i] = old.L[i] * (1 - w) + r.L[oa + i] * w; r.R[oa + i] = old.R[i] * (1 - w) + r.R[oa + i] * w } // ไล่รอยต่อระหว่างรอบ 40 ms
@@ -1001,7 +1001,7 @@ registerProcessor('vc-spectral', VC)`
       for (let i = 0; i < n; i++) {
         const b = blks[i], o = Math.round(((k + i) * B - w0) * R), len = Math.min(Math.round(Math.min(B, dur - (k + i) * B) * R), len0 - o)
         if (map.get(k + i) !== b || len <= 0) continue
-        b.L = i16(r.L.subarray(o, o + len)); b.R = i16(r.R.subarray(o, o + len)); b.q = aq === P.aiq ? q : 0; b.v = b.m = null; b.err = 0
+        b.L = i16(r.L.subarray(o, o + len)); b.R = i16(r.R.subarray(o, o + len)); b.q = aq === P.aiq ? q : 0; b.v = b.m = null; b.err = 0; b.old = false; if (b.q) caSave(k + i, b)
       }
       LA.runErr = ''
     } catch (e) {
@@ -1009,7 +1009,7 @@ registerProcessor('vc-spectral', VC)`
       blks.forEach((b) => { b.err = Date.now() })
     } finally {
       blks.forEach((b) => { b.pend = false }); LA.busy--
-      LA.restTill = laAhead() > 90 ? Date.now() + (Date.now() - t0) * 0.6 : 0 // มีของล่วงหน้าพอแล้ว → พักสลับทำงาน เครื่องไม่ร้อน
+      LA.restTill = laAhead() > 90 && P.power !== 'fast' ? Date.now() + (Date.now() - t0) * (P.power === 'eco' ? 1.5 : 0.6) : 0 // มีของล่วงหน้าพอแล้ว → พักสลับทำงาน เครื่องไม่ร้อน
     }
   }
   // ---- 6 แทรค (ทดลอง): เสียงร้องจากระบบเดิม → ร้องหลัก (ตรงกลาง) + ประสาน/ก้อง (ด้านข้าง) · ดนตรี → กลอง เบส เปียโน อื่นๆ ----
@@ -1038,7 +1038,7 @@ registerProcessor('vc-spectral', VC)`
       LA.run6Err = ''
     } catch (e) { LA.run6Err = String(e.message || e); blks.forEach((b) => { b.err6 = Date.now() }) } finally {
       blks.forEach((b) => { b.pend6 = false }); LA.busy6 = Math.max(0, LA.busy6 - 1)
-      if (laAhead6() > 60) LA.rest6 = Date.now() + (Date.now() - t0) * 0.6
+      if (laAhead6() > 60 && P.power !== 'fast') LA.rest6 = Date.now() + (Date.now() - t0) * (P.power === 'eco' ? 1.5 : 0.6)
     }
   }
   function laTick6(k0, to) { // คืน true ถ้าเริ่มแยก 6 แทรคแล้ว
@@ -1075,12 +1075,15 @@ registerProcessor('vc-spectral', VC)`
     return Math.max(0, Math.min(AIX.dur || 1e9, k * AIX.B) - t)
   }
   function laLoaded() { let t = A.el ? Math.floor(A.el.currentTime) : 0; const s = t; while (AIX.pages.has(t)) t++; return t - s }
+  const caWait = () => CA.busy && Date.now() - CA.t0 < 1500
+  const laDone = (k0) => { if (sixOn()) return false; for (let k = k0, e = Math.ceil(AIX.dur / AIX.B); k < e; k++) { const b = AIX.ai.get(k); if (!b || !b.L) return !!(CA.hit && CA.hit.has(k) && !CA.bad) } return true } // ทั้งเพลงมีผลเก่าแล้ว → ไม่ต้องเปิดตัว AI เลย
   const LOOK = 600 // อ่านล่วงหน้าไกลสุด (วินาที)
   function laTick(k0) {
-    laStart()
+    if (!laDone(k0) && !caWait()) laStart()
     if (sixOn() && LA.ready && !LA.ready6 && !LA.ask6 && Date.now() - (LA.err6At || 0) > 8000) { LA.ask6 = 1; LA.prog6 = 0; LA.fr.contentWindow.postMessage({ __vcaiq: 1, t: 'load6' }, new URL(LA.BASE).origin) }
     if (LA.ready && !LA.busy6 && Date.now() > (LA.rest6 || 0)) laTick6(k0, Math.min(Math.ceil(AIX.dur / AIX.B) - 1, k0 + AHEAD6)) // ทำคู่กับตัวแยกเสียงร้อง
-    if (!LA.ready || LA.busy) return
+    if (CA.hit) for (let k = k0, e = Math.ceil(AIX.dur / AIX.B); k < e && CA.hit; k++) if (CA.hit.has(k)) caUse(k)
+    if (!LA.ready || LA.busy || caWait()) return
     const B = AIX.B, dur = AIX.dur, now = Date.now(), last = Math.min(Math.ceil(dur / B), k0 + Math.ceil(LOOK / B))
     const need = (k, q) => { const b = AIX.ai.get(k); return k >= 0 && k * B < dur && (!b || (b.q < q && !b.pend && (!b.err || now - b.err > 3000))) }
     const go = (k, q, alone) => { // คืน true ถ้าเริ่มงานแล้ว
@@ -1096,6 +1099,7 @@ registerProcessor('vc-spectral', VC)`
     }
     for (let k = k0; k <= k0 + 1; k++) if (go(k, 1, true)) return // ด่วน: ท่อนที่กำลังจะเล่น
     if (now < (LA.restTill || 0)) return
+    if (P.power === 'eco') { const ah = laAhead(); if (LA.hold ? ah > 40 : ah > 120) { LA.hold = true; return } LA.hold = false } // ประหยัด: ทำเป็นชุดแล้วพักยาว ข้ามเพลงก็ไม่เสียแรงฟรี
     const q = laTwo() && !LA.slow ? 2 : 1
     for (let k = k0 + 1; k < last; k++) if (go(k, q, !need(k + 1, q) || (k + 1) * B >= dur)) return
     for (let k = k0; k >= Math.max(0, k0 - 24); k--) if (go(k, q, !need(k + 1, q))) return // ครบข้างหน้าแล้ว → เก็บท่อนที่ผ่านมา เผื่อเลื่อนย้อน
@@ -1179,11 +1183,11 @@ registerProcessor('vc-spectral', VC)`
     if (document.querySelector('#movie_player.ad-showing, #movie_player.ad-interrupting')) { aiStop(); aiSetCover(false); return } // โฆษณา: ไม่แยก ไม่ทิ้งงานของเพลง
     if (AIX.prep) return // กำลังไล่อ่านล่วงหน้า
     if (!(await aiEnsure(v))) { aiStop(); aiSetCover(false); return }
-    if (!AIX.gV) { AIX.gV = A.ctx.createGain(); AIX.gM = A.ctx.createGain(); const to = api ? A.nodes.lim : A.nodes.inp; AIX.gV.connect(api ? to : A.nodes.lim); AIX.gM.connect(to); if (!api) { AIX.gA = A.ctx.createGain(); AIX.gA.connect(A.nodes.lim); AIX.gA.connect(A.nodes.an); AIX.gV.connect(A.nodes.an); AIX.g6 = SIX.map(() => { const g = A.ctx.createGain(); g.connect(A.nodes.lim); g.connect(A.nodes.an); return g }) } } // iPad: เสียงที่ดักมาเข้าตัวตัด T300
+    if (!AIX.gV) { AIX.gV = A.ctx.createGain(); AIX.gM = A.ctx.createGain(); const to = api ? A.nodes.lvDry : A.nodes.inp; AIX.gV.connect(A.nodes.lvDry); AIX.gM.connect(to); if (!api) { AIX.gA = A.ctx.createGain(); AIX.gA.connect(A.nodes.lvDry); AIX.gA.connect(A.nodes.an); AIX.gV.connect(A.nodes.an); AIX.g6 = SIX.map(() => { const g = A.ctx.createGain(); g.connect(A.nodes.lvDry); g.connect(A.nodes.an); return g }) } } // iPad: เสียงที่ดักมาเข้าตัวตัด T300
     aiGains()
     AIX.dur = Number.isFinite(v.duration) ? v.duration : 0
     if (!AIX.dur) return
-    laTrim(v)
+    laTrim(v); if (laOn()) caOpen()
     if (laOn() && P.ahead !== false && !v.paused && !v.seeking && v.readyState >= 3 && v.playbackRate === 1 && AIX.pages.size > 3 && AIX.prepV !== AIX.ms && Date.now() > (AIX.prepNext || 0)) {
       let t = Math.floor(v.currentTime); const e = Math.min(Math.floor(AIX.dur) - 1, t + (AIX.dur > 900 ? 300 : LOOK))
       while (t < e && AIX.pages.has(t)) t++
@@ -1206,14 +1210,15 @@ registerProcessor('vc-spectral', VC)`
     if (AIX.anchor) {
       const d = AIX.anchor.vt + (now - AIX.anchor.ct) - T
       AIX.dAvg = AIX.dAvg == null ? d : AIX.dAvg * 0.9 + d * 0.1 // เวลาวิดีโออ่านได้หยาบ → ดูค่าเฉลี่ย ไม่ใช่ค่าที่กระตุก
-      if (Math.abs(d) > 0.15) { aiStop(); AIX.dAvg = null } // เลื่อนเพลง/สะดุดแรง → ตั้งใหม่ทันที
-      else if (Math.abs(AIX.dAvg) > 0.025) { AIX.dAvg = null // นาฬิกาภาพกับเสียงเหลื่อมกันทีละนิด → แก้ที่รอยต่อท่อนถัดไป (ท่อนที่เล่นอยู่ไม่ตัด)
+      if (Math.abs(d) > 0.6 || (Math.abs(d) > 0.15 && ++AIX.odd > 1)) { aiStop(); AIX.dAvg = null; AIX.odd = 0 } // เลื่อนเพลง/สะดุดแรง → ตั้งใหม่ทันที
+      else if (Math.abs(d) > 0.15) AIX.dAvg = null
+      else if ((AIX.odd = 0, Math.abs(AIX.dAvg) > 0.025)) { AIX.dAvg = null // นาฬิกาภาพกับเสียงเหลื่อมกันทีละนิด → แก้ที่รอยต่อท่อนถัดไป (ท่อนที่เล่นอยู่ไม่ตัด)
         AIX.anchor = { ct: now, vt: T }
         for (const [k, ns] of AIX.nodes) if (ns.when > now + 0.01) { ns.forEach((x) => { try { x.stop() } catch { /* ไม่เป็นไร */ } }); AIX.nodes.delete(k) }
         AIX.fixes = (AIX.fixes || 0) + 1
       }
     }
-    if (!AIX.anchor) { AIX.anchor = { ct: now + 0.05, vt: T + 0.05 }; AIX.resets = (AIX.resets || 0) + 1 }
+    if (!AIX.anchor) { AIX.odd = 0; AIX.anchor = { ct: now + 0.05, vt: T + 0.05 }; AIX.resets = (AIX.resets || 0) + 1 }
     for (let k = k0; k <= k0 + 1; k++) {
       const la = laOn() ? AIX.ai.get(k) : null, isAi = !!(la && la.L && k <= k0 + 1 && laBuild(k, la)), b = isAi ? la : AIX.blocks.get(k), had = AIX.nodes.get(k)
       const kind = isAi ? (sixOn() && la.S && laBuild6(la) ? 2 : 1) : 0 // 0 = T300, 1 = ร้อง/ดนตรี, 2 = 6 แทรค
@@ -1241,7 +1246,8 @@ registerProcessor('vc-spectral', VC)`
     }
     for (const k of AIX.blocks.keys()) if (k < k0 - 3) AIX.blocks.delete(k) // ท่อนที่ผ่านไปแล้ว คืนหน่วยความจำ (เลื่อนย้อนกลับก็แยกใหม่ได้)
   }
-  setInterval(() => { aiTick().catch((e) => { AIX.err = 'AI: ' + (e.message || e) }) }, 120)
+  let idleN = 0
+  setInterval(() => { if (A.el && A.el.paused && !LA.busy && !LA.busy6 && !AIX.prep) { if (idleN++ % 8) return } else idleN = 0; aiTick().catch((e) => { AIX.err = 'AI: ' + (e.message || e) }) }, 120)
   function aiStatus() {
     if (!api) {
       if (!P.on) return ''
@@ -1249,7 +1255,8 @@ registerProcessor('vc-spectral', VC)`
       if (AIX.err || AIX.missErr) return AIX.err || AIX.missErr
       if (P.mode === 'ai') {
         if (LA.err) return '⚠ ' + LA.err + ' — ใช้แบบ T300 แทน'
-        if (!LA.ready) return `⬇ กำลังเตรียม AI ตัวเบา ${LA.prog}% (ครั้งแรกโหลดประมาณ 54 MB) — ระหว่างนี้ใช้ T300`
+        const isOld = (AIX.ai.get(Math.floor(((A.el || {}).currentTime || 0) / AIX.B)) || {}).old
+        if (!LA.ready && !isOld) return `⬇ กำลังเตรียม AI ตัวเบา ${LA.prog}% (ครั้งแรกโหลดประมาณ 54 MB) — ระหว่างนี้ใช้ T300`
         if (AIX.prep) return `⏩ กำลังอ่านล่วงหน้าทั้งเพลง ${AIX.prep.p}% (ภาพจะกระโดดครู่เดียว แล้วกลับมาที่เดิม)`
         const k0 = A.el ? Math.floor(A.el.currentTime / AIX.B) : 0, nn = AIX.nodes.get(k0)
         let hq = 0; for (const b of AIX.ai.values()) if (b.q >= (laTwo() && !LA.slow ? 2 : 1)) hq++
@@ -1257,6 +1264,7 @@ registerProcessor('vc-spectral', VC)`
         const lim = room < 45 && A.el && AIX.dur - A.el.currentTime - room > 10 ? ` · YouTube โหลดมาให้แค่ ${room} วิ` : ''
         if (sixOn() && !LA.ready6) return LA.err6 ? '⚠ โหลด 6 แทรคไม่ได้: ' + LA.err6 : `⬇ กำลังเตรียม 6 แทรค ${LA.prog6 || 0}% (ครั้งแรกโหลด 39 MB) — ระหว่างนี้แยกแบบเดิม`
         if (sixOn() && AIX.cover && nn && nn.ai) return (nn.ai === 2 ? '🎚 6 แทรคทำงานแล้ว' : '⏳ กำลังแยก 6 แทรคท่อนนี้') + ` · ล่วงหน้า ${laAhead6().toFixed(0)} วิ · รอบละ ${((LA.ms6 || 0) / 1000).toFixed(1)} วิ` + (LA.slow6 ? ' · เครื่องแยกไม่ทัน ลองปิดโหมดประหยัดแบต' : '') + lim
+        if (AIX.cover && nn && nn.ai && isOld) return `💾 เพลงนี้เคยแยกไว้แล้ว ใช้ของเดิม ไม่ต้องแยกใหม่ · พร้อม ${Math.round(hq / all * 100)}% ของเพลง`
         if (AIX.cover && nn && nn.ai) return `🤖 AI ทำงานแล้ว · แยกล่วงหน้า ${laAhead().toFixed(0)} วิ` + (fine && LA.slow ? ' · เครื่องไม่ทัน ใช้แบบเบาแทน' : ` · เสร็จแล้ว ${Math.round(hq / all * 100)}% ของเพลง`) + lim + ` · รอบละ ${((fine && LA.msFine || LA.ms) / 1000).toFixed(1)} วิ`
         return LA.runErr ? '⚠ AI: ' + LA.runErr + ' — ใช้แบบ T300 แทน' : '⏳ AI กำลังแยกท่อนนี้ (ใช้ T300 ชั่วคราว)'
       }
@@ -1417,6 +1425,401 @@ registerProcessor('vc-spectral', VC)`
     if (Math.abs(want - EQ.lv) > 0.02) { EQ.lv += (want - EQ.lv) * 0.12; EQ.n.wet.gain.setTargetAtTime(Math.pow(10, EQ.lv / 20), A.ctx.currentTime, 0.25) }
   }, 250)
 
+  // ---------- แสดงสด 3.0: ห้องจำลอง · จัดวง · เพื่อนร่วมวง · กลอง · 100 แบบ ----------
+  // เสียงตรงไม่ผ่านตัวหน่วงใดๆ (หน่วงเพิ่ม 0) · ปิดอยู่ = ถอดออกทั้งชุด ใช้ทางเดิมทุกอย่าง
+  const LV0 = () => ({ on: false, name: '', amt: 100, pos: {}, band: '', bandOn: true, bandVol: 60, shift: 0, mul: 1, crowd: 50, cheer: true, kit: 'live', padVol: 80, fav: [], cat: 'stage' })
+  // ห้อง: [เสียงก้อง วิ, หน่วงก่อนก้อง ms, ขนาด ม., ความสดของเสียงแหลม, เสียงสะท้อนกลับ ms, แรงสะท้อน]
+  const ROOMS = {
+    booth: [0.18, 1, 2, 0.5], living: [0.4, 4, 5, 0.5], bed: [0.28, 3, 4, 0.35], bath: [0.9, 2, 2.5, 0.95], car: [0.12, 1, 1.5, 0.4], box: [0.55, 4, 5, 0.75], pub: [0.6, 8, 10, 0.5], club: [0.9, 12, 16, 0.5], jazz: [0.75, 9, 9, 0.6],
+    hall: [1.5, 20, 24, 0.6], concert: [2, 26, 36, 0.62], theatre: [1.2, 16, 20, 0.5], church: [2.9, 28, 34, 0.5], temple: [1.8, 18, 18, 0.55], arena: [2.3, 38, 60, 0.45], stadium: [2.8, 55, 90, 0.38, 210, 0.35], field: [0.8, 30, 70, 0.4, 165, 0.45],
+    truck: [0.5, 12, 22, 0.6, 85, 0.4], street: [0.7, 14, 18, 0.55, 62, 0.35], tunnel: [2.2, 10, 8, 0.6, 45, 0.5], cave: [2.6, 22, 22, 0.35, 130, 0.35], roof: [0.5, 10, 24, 0.5, 96, 0.22], forest: [0.9, 24, 40, 0.3], plate: [1.6, 6, 7, 0.95], spring: [1.1, 8, 4, 0.7, 38, 0.45],
+  }
+  const lvRng = (seed) => () => (seed = (seed * 16807) % 2147483647) / 2147483647
+  const lvIRs = new Map()
+  function lvIR(c, key) { // เสียงสะท้อนช่วงแรก + หางก้องแยก 3 ย่าน (เสียงต่ำก้องนานกว่าเสียงแหลม เหมือนห้องจริง)
+    const id = key + c.sampleRate; if (lvIRs.has(id)) return lvIRs.get(id)
+    const [t60, pre, size, hf, slap, sg] = ROOMS[key], sr = c.sampleRate, n = Math.ceil(Math.min(3.1, t60 * 1.05 + pre / 1000 + 0.05) * sr), buf = c.createBuffer(2, n, sr), p0 = Math.round(pre / 1000 * sr)
+    for (let ch = 0; ch < 2; ch++) {
+      const d = buf.getChannelData(ch), r = lvRng(977 * (ch + 1) + key.length * 131), kl = Math.pow(0.001, 1 / (t60 * 1.1 * sr)), km = Math.pow(0.001, 1 / (t60 * sr)), kh = Math.pow(0.001, 1 / (t60 * hf * 0.75 * sr)), al = 1 - Math.exp(-2 * Math.PI * 350 / sr), ah = 1 - Math.exp(-2 * Math.PI * 3200 / sr)
+      let lo = 0, md = 0, gl = 1, gm = 1, gh = 1; const rise = Math.max(1, size / 343 * 0.8 * sr)
+      for (let i = 0; i + p0 < n; i++) {
+        const w = r() * 2 - 1; lo += (w - lo) * al; md += (w - md) * ah
+        d[i + p0] = (lo * 1.6 * gl + (md - lo) * gm + (w - md) * 0.55 * gh) * Math.min(1, i / rise); gl *= kl; gm *= km; gh *= kh
+      }
+      let e = 0; for (let i = 0; i < n; i++) e += d[i] * d[i]
+      const g = 1 / Math.sqrt(e || 1); for (let i = 0; i < n; i++) d[i] *= g * 0.86
+      for (let k = 0; k < 9; k++) { // ผนังใกล้ๆ 9 ทิศ
+        const t = size / 343 * (0.35 + 0.28 * k + 0.22 * r()), i = Math.round(t * sr), a = 0.3 / (1 + k * 0.45) * (r() > 0.5 ? 1 : -1)
+        for (let q = 0; q < 5; q++) if (i + q < n) d[i + q] += a * [0.2, 0.5, 0.7, 0.4, 0.15][q]
+      }
+      if (slap) for (let m = 1; m <= 2; m++) { const i = Math.round((slap * m + (ch ? 7 : 0)) / 1000 * sr); for (let q = 0; q < 24; q++) if (i + q < n) d[i + q] += sg / m * 0.22 * (0.5 - 0.5 * Math.cos(2 * Math.PI * (q + 1) / 25)) }
+    }
+    if (lvIRs.size > 5) lvIRs.delete(lvIRs.keys().next().value)
+    lvIRs.set(id, buf); return buf
+  }
+  // ---- 100 แบบ ----  r ห้อง, w ความก้อง | เสียงร้อง: vg ดัง vl ทุ้ม vm ชัด va ใส vd ไกล db ซ้อนเสียง ec เอคโค่ et จังหวะเอคโค่ fb วน pi เปลี่ยนคีย์เสียง ri หุ่นยนต์ | ดนตรี: mg ml mm ma md mw กว้าง
+  // รวม: dr อุ่น/แตก hp lp ตัดต่ำ/สูง mo โมโน wo เทปยืด ro หมุนรอบหัว tr สั่น | am บรรยากาศ av ความดัง | bd เพื่อนร่วมวง
+  const MODES = {
+    stage: ['🎪 เวที / สถานที่', [
+      ['🎤 ห้องอัดเสียง', { r: 'booth', w: 0.35, vm: 1, va: 1 }], ['🛋 ห้องนั่งเล่น', { r: 'living', w: 0.45, vl: 1 }], ['🛏 ห้องนอนตอนดึก', { r: 'bed', w: 0.4, vl: 1.5, ma: -2 }], ['🎙 ห้องคาราโอเกะ', { r: 'box', w: 0.5, ec: 0.22, et: 0.18, fb: 0.35, vm: 2 }],
+      ['🍻 ร้านเหล้านั่งชิล', { r: 'pub', w: 0.5, md: 0.2, ml: 1.5, am: 'crowd', av: 0.25 }], ['🌃 ผับเบสแน่น', { r: 'club', w: 0.45, ml: 4, ma: 1, mw: 1.15 }], ['🎷 แจ๊สคลับ', { r: 'jazz', w: 0.5, vl: 1.5, ma: -1, mw: 1.15 }], ['🎭 โรงละคร', { r: 'theatre', w: 0.55, vm: 1.5, md: 0.2 }],
+      ['🎼 ฮอลล์ออร์เคสตรา', { r: 'concert', w: 0.6, mw: 1.35, md: 0.25 }], ['🎹 หอประชุม', { r: 'hall', w: 0.6, mw: 1.2 }], ['🏟 คอนเสิร์ตอารีนา', { r: 'arena', w: 0.6, ml: 3, vm: 2, mw: 1.3, am: 'crowd', av: 0.35 }], ['⚽ สนามกีฬาใหญ่', { r: 'stadium', w: 0.65, ml: 3, vm: 2, mw: 1.3, am: 'crowd', av: 0.45 }],
+      ['🎆 เทศกาลดนตรีกลางแจ้ง', { r: 'field', w: 0.5, ml: 3.5, vm: 2, mw: 1.35, am: 'crowd', av: 0.4 }], ['⛪ โบสถ์หินใหญ่', { r: 'church', w: 0.7, vl: 1, md: 0.2 }], ['🌉 บนดาดฟ้า', { r: 'roof', w: 0.4, va: 1, mw: 1.15, am: 'wind', av: 0.2 }], ['🚇 อุโมงค์', { r: 'tunnel', w: 0.6 }],
+      ['🦇 ในถ้ำ', { r: 'cave', w: 0.7, ma: -2 }], ['🌲 กลางป่า', { r: 'forest', w: 0.5, am: 'cricket', av: 0.25 }], ['🏖 ริมทะเล', { r: 'roof', w: 0.3, am: 'sea', av: 0.4, vm: 1 }], ['🚿 ห้องน้ำ', { r: 'bath', w: 0.6, vm: 1 }]]],
+    singer: ['🎤 นักร้องมาร้องให้ฟัง', [
+      ['💗 ร้องอยู่ตรงหน้า', { v: 1, r: 'living', w: 0.28, vg: 2.5, vl: 1, vm: 2.5, va: 2, mg: -2.5, md: 0.35, mw: 1.3 }], ['👂 กระซิบข้างหู', { v: 1, r: 'booth', w: 0.15, vg: 3.5, vl: 3, vm: 1, va: 4, mg: -5, md: 0.5 }], ['🕯 ร้องสดในห้องเรา', { v: 1, r: 'living', w: 0.5, vg: 2, vl: 1.5, vm: 1.5, mg: -3, md: 0.3 }], ['🎸 อะคูสติกสบายๆ', { v: 1, r: 'jazz', w: 0.4, vg: 2, vl: 1, va: 2, ml: -1, ma: 1.5, mg: -1.5 }],
+      ['🌟 ซูเปอร์สตาร์บนเวที', { v: 1, r: 'arena', w: 0.5, vg: 2, vm: 3, va: 1.5, ec: 0.16, et: 0.32, fb: 0.3, am: 'crowd', av: 0.3 }], ['👯 ร้องสองคน', { v: 1, r: 'hall', w: 0.35, db: 0.55, vg: 1 }], ['👨‍👩‍👧‍👦 หมู่นักร้องประสาน', { v: 1, r: 'theatre', w: 0.55, db: 1, vg: 1, va: 1 }], ['😇 เสียงสวรรค์', { v: 1, r: 'plate', w: 0.75, db: 0.5, va: 4, vl: -2, ec: 0.15, et: 0.4, fb: 0.4 }],
+      ['🎙 ไมค์วินเทจ', { v: 1, r: 'plate', w: 0.35, vl: 2.5, va: -2, dr: 0.25 }], ['📻 นักจัดรายการวิทยุ', { v: 1, r: 'booth', w: 0.12, vg: 3, vl: 4, vm: 2, va: 1, mg: -3 }], ['🥹 บัลลาดซึ้งๆ', { v: 1, r: 'concert', w: 0.5, vg: 1.5, vl: 1, va: 2.5, ma: -1 }], ['🔥 แร็ปสด', { v: 1, r: 'club', w: 0.22, vg: 2.5, vm: 4, vl: -1, db: 0.25, ml: 3, dr: 0.15 }],
+      ['🤘 ร็อกเสียงแตก', { v: 1, r: 'club', w: 0.35, vm: 3.5, vg: 1.5, dr: 0.5, ml: 2 }], ['🌌 เสียงลอยในอวกาศ', { v: 1, r: 'church', w: 0.8, ec: 0.35, et: 0.46, fb: 0.5, va: 2 }], ['🎞 นักร้องยุค 60', { v: 1, r: 'spring', w: 0.5, ec: 0.2, et: 0.11, fb: 0.2, hp: 90, lp: 9000, dr: 0.2 }], ['💎 ร้องใสเหมือนแผ่นมาสเตอร์', { v: 1, r: 'booth', w: 0.2, vm: 1.5, va: 3.5, vg: 1, mw: 1.15 }]]],
+    band: ['🥁 นักดนตรีมาเล่นเป็นเพื่อน', [
+      ['🪘 เพื่อนตีกลองคองก้า', { r: 'living', w: 0.35, bd: 'conga' }], ['🥁 มือกลองร็อกมาช่วย', { r: 'club', w: 0.35, bd: 'rock', ml: 1 }], ['👏 เพื่อนปรบมือตาม', { r: 'living', w: 0.4, bd: 'clap' }], ['🪇 เชกเกอร์ + แทมบูรีน', { r: 'jazz', w: 0.35, bd: 'shake' }],
+      ['🎷 มือกลองแจ๊สแปรง', { r: 'jazz', w: 0.45, bd: 'swing' }], ['💃 วงลาติน', { r: 'pub', w: 0.4, bd: 'latin', mw: 1.15 }], ['🕺 ดิสโก้ยุค 70', { r: 'club', w: 0.35, bd: 'disco', ml: 2 }], ['🎧 ดีเจสี่จังหวะ', { r: 'club', w: 0.35, bd: 'house', ml: 3 }],
+      ['🔊 ฮิปฮอป 808', { r: 'booth', w: 0.25, bd: 'trap', ml: 2 }], ['🌴 เร็กเก้ริมหาด', { r: 'roof', w: 0.35, bd: 'reggae', am: 'sea', av: 0.2 }], ['🤠 คันทรี่ตบเข่า', { r: 'pub', w: 0.35, bd: 'country' }], ['🎺 วงมาร์ชชิ่ง', { r: 'field', w: 0.4, bd: 'march' }],
+      ['⚡ กลองกระเดื่องคู่', { r: 'arena', w: 0.35, bd: 'metal', ml: 1 }], ['🥂 วงฟังก์', { r: 'club', w: 0.3, bd: 'funk', ml: 1.5 }], ['🎶 เพื่อนทั้งวง', { r: 'hall', w: 0.45, bd: 'full', mw: 1.2 }], ['🙌 คนดูเคาะจังหวะทั้งฮอลล์', { r: 'arena', w: 0.6, bd: 'stomp', am: 'crowd', av: 0.3 }]]],
+    thai: ['🇹🇭 ไทย / อีสาน', [
+      ['🚚 รถแห่เบสหนัก', { r: 'truck', w: 0.45, ml: 5, mm: 1, ma: 3, vm: 3, dr: 0.2, bd: 'sam' }], ['🎪 หมอลำซิ่ง', { r: 'field', w: 0.45, vm: 3, ml: 3, ma: 2, ec: 0.18, et: 0.24, fb: 0.35, bd: 'sing', am: 'crowd', av: 0.3 }], ['🪘 กลองยาวแห่นาค', { r: 'street', w: 0.4, bd: 'yao', am: 'crowd', av: 0.25 }], ['🔔 ฉิ่งฉับลูกทุ่ง', { r: 'field', w: 0.35, bd: 'ching', vm: 1.5 }],
+      ['🎡 งานวัด', { r: 'field', w: 0.5, hp: 110, mm: 2, ec: 0.15, et: 0.2, fb: 0.3, am: 'crowd', av: 0.4 }], ['🌾 ริมทุ่งนา', { r: 'forest', w: 0.4, am: 'cricket', av: 0.35 }], ['🎙 ลูกทุ่งเวทีใหญ่', { r: 'field', w: 0.45, vg: 1.5, vm: 2.5, ec: 0.2, et: 0.28, fb: 0.35, ml: 2 }], ['🛕 ศาลาวัด', { r: 'temple', w: 0.6, vl: 1 }],
+      ['🎋 รำวงย้อนยุค', { r: 'hall', w: 0.4, lp: 9000, hp: 80, bd: 'ramwong' }], ['🎸 เพื่อชีวิตในร้านเหล้า', { r: 'pub', w: 0.45, vl: 2, vm: 1.5, ma: 1, am: 'crowd', av: 0.3 }], ['🔊 ลำโพงฮอร์นหมู่บ้าน', { r: 'field', w: 0.5, hp: 450, lp: 3800, dr: 0.35, mo: 1 }], ['🌧 อินดี้หน้าฝน', { r: 'living', w: 0.45, am: 'rain', av: 0.35, vl: 1, ma: -1.5 }]]],
+    gear: ['🎧 เครื่องเสียง', [
+      ['💿 แผ่นเสียงไวนิล', { r: 'living', w: 0.2, am: 'vinyl', av: 0.35, lp: 13000, dr: 0.18, wo: 0.15, ml: 1.5 }], ['📼 เทปคาสเซ็ต', { wo: 0.35, lp: 9500, dr: 0.25, am: 'hiss', av: 0.3 }], ['📻 วิทยุ AM เก่า', { hp: 320, lp: 4200, dr: 0.35, mo: 1, am: 'hiss', av: 0.35 }], ['📞 โทรศัพท์', { hp: 400, lp: 3200, dr: 0.2, mo: 1 }],
+      ['📢 โทรโข่ง', { hp: 550, lp: 4200, dr: 0.7, mo: 1, r: 'street', w: 0.3 }], ['🎬 โรงหนัง', { r: 'theatre', w: 0.35, ml: 4, mw: 1.45, vm: 2 }], ['🚗 เครื่องเสียงรถยนต์', { r: 'car', w: 0.4, ml: 5, ma: 2 }], ['🎧 หูฟังสตูดิโอ', { mw: 1.2, vm: 0.5, va: 1.5, ma: 1 }],
+      ['🔊 ลำโพงไฮเอนด์', { r: 'living', w: 0.18, ml: 1.5, ma: 1.5, mw: 1.2, va: 1, dr: 0.08 }], ['🔥 แอมป์หลอดอุ่นๆ', { dr: 0.35, ml: 1.5, ma: -1, vl: 1.5 }], ['🌙 Lo-Fi นอนดึก', { r: 'bed', w: 0.3, lp: 5500, wo: 0.4, dr: 0.25, am: 'vinyl', av: 0.4, ml: 2 }], ['🎮 เกมตู้ 8 บิต', { hp: 180, lp: 6500, dr: 0.8, mo: 1 }],
+      ['🎠 กล่องดนตรี', { hp: 500, ma: 4, va: 3, r: 'plate', w: 0.5 }], ['📺 ทีวีจอตู้', { hp: 180, lp: 7000, dr: 0.15, mo: 1 }]]],
+    voice: ['🎭 แปลงเสียงร้อง', [
+      ['🐿 เสียงชิปมังก์', { v: 1, pi: 7, r: 'living', w: 0.2 }], ['👹 เสียงยักษ์', { v: 1, pi: -7, vl: 2, r: 'cave', w: 0.35 }], ['🤖 หุ่นยนต์', { v: 1, ri: 55, vm: 2, r: 'tunnel', w: 0.2 }], ['👻 เสียงผี', { v: 1, pi: -4, ec: 0.4, et: 0.35, fb: 0.55, r: 'church', w: 0.7, tr: 0.35 }],
+      ['🧚 นางฟ้า', { v: 1, pi: 4, db: 0.6, va: 3, r: 'plate', w: 0.7 }], ['👽 มนุษย์ต่างดาว', { v: 1, ri: 130, ec: 0.3, et: 0.14, fb: 0.45, r: 'plate', w: 0.4 }], ['🧒 เสียงเด็กน้อย', { v: 1, pi: 4, vl: -2, r: 'living', w: 0.2 }], ['🧔 เสียงทุ้มเข้ม', { v: 1, pi: -3, vl: 3, r: 'booth', w: 0.2 }],
+      ['🐸 ใต้น้ำ', { v: 1, lp: 900, wo: 0.8, r: 'cave', w: 0.4 }], ['🏔 ตะโกนบนภูเขา', { v: 1, ec: 0.5, et: 0.55, fb: 0.5, r: 'forest', w: 0.5 }]]],
+    vibe: ['✨ บรรยากาศ / มิติ', [
+      ['🌀 8D หมุนรอบหัว', { ro: 0.12, r: 'hall', w: 0.4 }], ['💫 8D หมุนช้า', { ro: 0.05, r: 'concert', w: 0.5 }], ['☔ ฝนตกพรำๆ', { am: 'rain', av: 0.45 }], ['🌊 คลื่นทะเล', { am: 'sea', av: 0.5 }], ['🦗 คืนจิ้งหรีด', { am: 'cricket', av: 0.4 }], ['🔥 ข้างกองไฟ', { r: 'forest', w: 0.3, am: 'fire', av: 0.45, vl: 1 }],
+      ['🌐 กว้างรอบทิศ', { mw: 1.7, r: 'hall', w: 0.3 }], ['💃 ปาร์ตี้ไฟกะพริบ', { r: 'club', w: 0.35, ml: 4, tr: 0.25, bd: 'house', mw: 1.3 }], ['😴 กล่อมนอน', { lp: 4500, r: 'bed', w: 0.4, am: 'rain', av: 0.3, mg: -2 }], ['🚪 ฟังจากนอกห้อง', { lp: 480, ml: 3, r: 'bed', w: 0.5 }], ['🚀 ลอยในอวกาศ', { r: 'church', w: 0.75, mw: 1.5, ro: 0.03, va: 2 }], ['❤️ หัวใจเต้นตามเพลง', { r: 'bed', w: 0.3, bd: 'heart', vl: 1.5 }]]],
+  }
+  const MODE = {}; for (const [cat, [, list]] of Object.entries(MODES)) list.forEach(([name, sp], i) => { MODE[cat + i] = { name, sp, cat } })
+  const TRIM = {stage0:-0.5,stage1:-0.8,stage2:-1.0,stage3:-1.3,stage4:-1.1,stage5:-1.7,stage6:-0.7,stage7:-1.4,stage8:-2.3,stage9:-1.0,stage10:-2.6,stage11:-4.0,stage12:-3.1,stage13:-1.5,stage14:-0.7,stage15:-1.7,stage16:-1.8,stage17:-0.9,stage18:-0.5,stage19:-1.3,singer0:-1.8,singer1:-1.7,singer2:-1.7,singer3:-1.3,singer4:-2.8,singer5:-1.5,singer6:-3.3,singer7:-2.3,singer8:-0.2,singer9:-1.9,singer10:-1.8,singer11:-1.7,singer12:-2.0,singer13:-3.2,singer14:-0.7,singer15:-1.1,band0:-0.5,band1:-0.5,band2:-0.7,band3:-0.3,band4:-0.5,band5:-0.6,band6:-0.7,band7:-0.9,band8:-0.5,band9:-0.5,band10:-0.4,band11:-0.7,band12:-0.5,band13:-0.5,band14:-0.6,band15:-1.1,thai0:-0.7,thai1:-2.5,thai2:-0.8,thai3:-0.8,thai4:-3.0,thai5:-0.6,thai6:-3.1,thai7:-1.1,thai8:-0.4,thai9:-0.9,thai10:4,thai11:-0.8,gear0:0.1,gear1:0.0,gear2:4.0,gear3:4,gear4:2.9,gear5:-2.1,gear6:-3.1,gear7:-0.3,gear8:-0.1,gear9:-0.5,gear10:-0.2,gear11:1.8,gear12:-2.4,gear13:4,voice0:0.2,voice1:-0.4,voice2:1.1,voice3:-1.4,voice4:-2.6,voice5:0.7,voice6:-0.4,voice7:0.3,voice8:1.5,voice9:-1.9,vibe0:-4.0,vibe1:-4.0,vibe2:-0.0,vibe3:-0.0,vibe4:-0.0,vibe5:-0.3,vibe6:-0.7,vibe7:-0.7,vibe8:0.1,vibe9:-1.7,vibe10:-5,vibe11:-0.7}
+  const SEAT = { v: [0, 0.1], b: [0, 0.4], d: [0.05, 0.6], s: [-0.3, 0.45], p: [-0.65, 0.35], o: [0.6, 0.35], m: [0, 0.6] } // ที่ยืนเริ่มต้นบนเวที [ซ้าย-ขวา, ใกล้-ไกล]
+  const db2 = (d) => Math.pow(10, d / 20)
+  // สร้างวงจรของหนึ่งแบบ · IN = {v,m,x,s:[6]} → OUT · ใส่เฉพาะชิ้นที่แบบนั้นใช้ (แบบเบาๆ มีไม่กี่ชิ้น)
+  function lvMake(c, sp, key, opt) {
+    const N = [], src = [], k = opt.amt == null ? 1 : opt.amt, add = (n) => { N.push(n); return n }
+    const g = (v = 1) => { const n = add(c.createGain()); n.gain.value = v; return n }
+    const bq = (type, f, gain, q) => { const n = add(c.createBiquadFilter()); n.type = type; n.frequency.value = Math.min(f, c.sampleRate * 0.48); if (gain) n.gain.value = gain; if (q) n.Q.value = q; return n }
+    const chain = (a, ...l) => { for (const b of l) if (b) { a.connect(b); a = b } return a }
+    const dl = (t, max) => { const n = add(c.createDelay(max || 1)); n.delayTime.value = t; return n }
+    const play = (n, when) => { src.push(n); N.push(n); n.start(when || 0); return n }
+    const lfo = (f, depth, param, type, ph) => { const o = c.createOscillator(); if (type) o.type = type; o.frequency.value = f; const a = g(depth); o.connect(a); a.connect(param); play(o); return o }
+    const sum = g(), out = g(0), IN = {}, pos = (id) => { const p = opt.pos && opt.pos[id]; return p && Number.isFinite(p[0]) && Number.isFinite(p[1]) ? p : SEAT[id] }, H = {}
+    const send = sp.r ? g(1) : null, trim = db2((TRIM[key] || 0) * k)
+    const eq = (a, lo, mid, air) => chain(a, lo && bq('lowshelf', 180, lo * k), mid && bq('peaking', 2800, mid * k, 0.8), air && bq('highshelf', 8000, air * k))
+    const place = (a, id, dist, isMono) => { // ตำแหน่งบนเวที: ไกล = เบาลง ทึบลง ก้องมากขึ้น
+      const p = pos(id), pan = c.createStereoPanner ? add(c.createStereoPanner()) : g(), far = bq('highshelf', 5000), dir = g(), snd = send ? g() : null
+      a.connect(far); far.connect(pan); pan.connect(dir); dir.connect(sum); if (snd) { far.connect(snd); snd.connect(send) }
+      const set = (x, y, now) => { const d = Math.max(-0.6, Math.min(1, y - SEAT[id][1] + (dist || 0) * k)), T = c.currentTime, S = (q, v) => now ? (q.value = v) : q.setTargetAtTime(v, T, 0.03); if (pan.pan) S(pan.pan, x * 0.8); S(far.gain, -5 * d); S(dir.gain, db2(-5 * d)); if (snd) S(snd.gain, 0.6 + 0.7 * d) }
+      set(p[0], p[1], true); H[id] = set
+    }
+    // --- เสียงร้อง ---
+    const voice = g(db2((sp.vg || 0) * k)); IN.v = g(); IN.v.channelCount = 2; IN.v.channelCountMode = 'explicit'; IN.v.connect(voice)
+    let vo = eq(voice, sp.vl, sp.vm, sp.va)
+    if (sp.pi) { // เปลี่ยนคีย์เฉพาะเสียงร้อง: อ่านช้า/เร็วสลับสองหัว
+      const semi = sp.pi * k, rate = Math.pow(2, semi / 12), L = 0.045, per = L / Math.abs(1 - rate), o = g(), up = rate > 1
+      const nn = Math.max(256, Math.round(per * c.sampleRate)), ramp = c.createBuffer(1, nn, c.sampleRate), win = c.createBuffer(1, nn, c.sampleRate), rd = ramp.getChannelData(0), wd = win.getChannelData(0)
+      for (let i = 0; i < nn; i++) { const u = i / nn; rd[i] = (up ? 1 - u : u) * L; wd[i] = Math.sin(Math.PI * u) ** 2 }
+      for (const off of [0, 0.5]) { const d = dl(0, 0.2), w = g(0), a = c.createBufferSource(), b = c.createBufferSource(); a.buffer = ramp; b.buffer = win; a.loop = b.loop = true; a.connect(d.delayTime); b.connect(w.gain); for (const z of [a, b]) { src.push(z); N.push(z); z.start(c.currentTime + 0.01, off * per) } vo.connect(d); d.connect(w); w.connect(o) }
+      vo = o
+    }
+    if (sp.ri) { const r = g(0), dry = g(1 - 0.75 * k), o = g(); lfo(sp.ri, 0.9 * k, r.gain); vo.connect(r); vo.connect(dry); r.connect(o); dry.connect(o); vo = o }
+    if (sp.db) for (const [t, f, p] of [[0.021, 0.31, -0.8], [0.029, 0.23, 0.8]].concat(sp.db > 0.8 ? [[0.037, 0.41, -0.35], [0.045, 0.17, 0.4]] : [])) { // เงาเสียงร้องซ้ายขวา เพี้ยนเวลานิดๆ เหมือนหลายคนร้อง
+      const d = dl(t, 0.1), a = g((sp.db > 0.8 ? 0.3 : 0.42) * sp.db * k), pn = c.createStereoPanner ? add(c.createStereoPanner()) : g(); if (pn.pan) pn.pan.value = p
+      lfo(f, 0.0016, d.delayTime); chain(vo, bq('highpass', 220), d, a, pn); pn.connect(sum); if (send) pn.connect(send)
+    }
+    if (sp.ec) { const d1 = dl(sp.et, 1), d2 = dl(sp.et, 1), f = g((sp.fb || 0.3)), lp = bq('lowpass', 3800), mg = add(c.createChannelMerger(2)), e = g(sp.ec * k), mono = g(); mono.channelCount = 1; mono.channelCountMode = 'explicit'; chain(vo, bq('highpass', 250), mono, d1, lp, d2, f, d1); d1.connect(mg, 0, 0); d2.connect(mg, 0, 1); mg.connect(e); e.connect(sum); if (send) e.connect(send) }
+    place(vo, 'v', sp.vd)
+    // --- ดนตรี (2 แทรค = ทั้งวง · 6 แทรค = แยกที่ยืน) ---
+    const wide = (a) => { // ความกว้าง กลาง/ข้าง (เบสอยู่กลางเสมอ)
+      const w = 1 + ((sp.mw || 1) - 1) * k; if (Math.abs(w - 1) < 0.01) return a
+      const st = add(c.createChannelSplitter(2)), mg = add(c.createChannelMerger(2)), A1 = (w - 1) / 2, hs = bq('highpass', 160), side = g(), neg = g(-1), l = g(A1), r2 = g(-A1), o = g(); side.channelCount = 1; side.channelCountMode = 'explicit'
+      a.connect(o); a.connect(st); st.connect(side, 0); st.connect(neg, 1); neg.connect(side); side.connect(hs); hs.connect(l); hs.connect(r2); l.connect(mg, 0, 0); r2.connect(mg, 0, 1); mg.connect(o); return o // o = เดิม + ส่วนต่างซ้ายขวา
+    }
+    const music = (id) => { IN[id] = g(); const a = g(db2((sp.mg || 0) * k)); IN[id].connect(a); return a }
+    place(wide(eq(music('m'), sp.ml, sp.mm, sp.ma)), 'm', sp.md)
+    IN.x = g(); { const a = eq(IN.x, (sp.ml || 0) * 0.8, ((sp.vm || 0) + (sp.mm || 0)) / 2, ((sp.va || 0) + (sp.ma || 0)) / 2), w = wide(a); w.connect(sum); if (send) { const s = g(0.7); w.connect(s); s.connect(send) } }
+    if (opt.six) {
+      IN.s = [IN.v]
+      for (const [i, id, e] of [[1, 'b', [0, sp.vm, sp.va]], [2, 'd', [sp.ml, 0, sp.ma]], [3, 's', [sp.ml, 0, 0]], [4, 'p', [0, sp.mm, sp.ma]], [5, 'o', [0, sp.mm, sp.ma]]]) { IN.s[i] = music('_' + id); const a = IN['_' + id]; IN.s[i] = a; N.push(a); const lv = eqOut(a, e, i === 1); place(id === 'o' ? wide(lv) : lv, id, i === 1 ? sp.vd : sp.md) }
+    }
+    function eqOut(a, e, vc) { const q = g(db2(((vc ? sp.vg : sp.mg) || 0) * k)); a.disconnect(); a.connect(q); return eq(q, ...e) }
+    // --- ห้อง ---
+    if (send) { const cv = add(c.createConvolver()), wet = g(sp.w * k * 0.9), hp = bq('highpass', 170); cv.normalize = false; cv.buffer = lvIR(c, sp.r); chain(send, hp, cv, wet, sum) }
+    // --- ปลายทาง ---
+    let a = sum
+    if (sp.hp) { const f = 20 * Math.pow(sp.hp / 20, k); a = chain(a, bq('highpass', f, 0, -3), sp.hp > 300 && bq('highpass', f, 0, -3)) }
+    if (sp.lp) { const f = 20000 * Math.pow(sp.lp / 20000, k); a = chain(a, bq('lowpass', f, 0, -3), sp.lp < 6000 && bq('lowpass', f, 0, -3)) }
+    if (sp.dr) { const ws = add(c.createWaveShaper()), d = 1 + sp.dr * k * 7, cv = new Float32Array(2049), q = Math.tanh(d * 0.5) / 0.5; for (let i = 0; i < 2049; i++) { const x = i / 1024 - 1; cv[i] = Math.tanh(x * d) / q } ws.curve = cv; a = chain(a, ws) }
+    if (sp.mo) { const m = g(); m.channelCount = 1; m.channelCountMode = 'explicit'; a = chain(a, m) }
+    if (sp.wo) { const d = dl(0.006, 0.05), w = sp.wo * k; lfo(0.6, 0.0011 * w, d.delayTime); lfo(5.3, 0.00009 * w, d.delayTime); a = chain(a, d) }
+    if (sp.tr) { const t = g(1 - sp.tr * k / 2); lfo(sp.bd ? 4 : 5.5, sp.tr * k / 2, t.gain); a = chain(a, t) }
+    if (sp.ro && c.createStereoPanner) { const p = add(c.createStereoPanner()); lfo(sp.ro, 0.85 * k, p.pan); a = chain(a, p) }
+    const tr = g(trim); a.connect(tr); tr.connect(out)
+    return { in: IN, out, seat: H, n: N.length, dispose() { for (const s of src) { try { s.stop() } catch { /* ไม่เป็นไร */ } } for (const n of N) { try { n.disconnect() } catch { /* ไม่เป็นไร */ } } } }
+  }
+  // ---- เสียงสังเคราะห์ในเครื่อง (ไม่ต้องโหลดไฟล์ ไม่มีเรื่องลิขสิทธิ์): กลอง เครื่องเคาะ คนดู ธรรมชาติ ----
+  const SND = new Map()
+  const synth = (sr) => {
+    const r = lvRng(4242), T = Math.PI * 2, nz = () => r() * 2 - 1
+    const mk = (sec, f) => { const n = Math.round(sec * sr), d = new Float32Array(n); for (let i = 0; i < n; i++) d[i] = f(i / sr, i); for (let i = 0; i < 64; i++) d[n - 1 - i] *= i / 64; return d }
+    const lpf = (fc) => { let y = 0; const a = 1 - Math.exp(-T * Math.min(fc, sr * 0.45) / sr); return (x) => (y += (x - y) * a) }
+    const hpf = (fc) => { const l = lpf(fc); return (x) => x - l(x) }, ex = (t, d) => Math.exp(-t / d)
+    const bpf = (f, q) => { const w = T * Math.min(f, sr * 0.45) / sr, al = Math.sin(w) / 2 / q, a0 = 1 + al, b0 = al / a0, a1 = -2 * Math.cos(w) / a0, a2 = (1 - al) / a0; let x1 = 0, x2 = 0, y1 = 0, y2 = 0; return (x) => { const y = b0 * (x - x2) - a1 * y1 - a2 * y2; x2 = x1; x1 = x; y2 = y1; y1 = y; return y } }
+    const norm = (d, pk) => { let m = 0; for (const x of d) m = Math.max(m, Math.abs(x)); m = (pk || 0.9) / (m || 1); for (let i = 0; i < d.length; i++) d[i] *= m; return d }
+    const sweep = (f1, f0, td) => { let p = 0; return (t) => Math.sin(p += T * (f0 + (f1 - f0) * Math.exp(-t / td)) / sr) } // เสียงที่ไหลจากสูงลงต่ำ
+    const kick = (f0, dec, click, dr) => { const s = sweep(f0 * 4.2, f0, 0.022), h = hpf(1800); return norm(mk(dec * 4, (t) => Math.tanh(s(t) * ex(t, dec) * (dr || 1.4)) + h(nz()) * ex(t, 0.004) * click)) }
+    const snare = (f, dec, wire) => { const a = sweep(f * 1.5, f, 0.02), b = sweep(f * 2.6, f * 1.78, 0.012), h = hpf(1500), l = lpf(9500); return norm(mk(dec * 5, (t) => a(t) * ex(t, 0.07) * 0.75 + b(t) * ex(t, 0.045) * 0.45 + l(h(nz())) * wire * (ex(t, dec) + 0.5 * ex(t, 0.012)))) }
+    const metal = (sec, dec, fs, hp, nm, at) => { const ph = fs.map(() => r() * T), h = hpf(hp), h2 = hpf(hp * 0.8); return norm(mk(sec, (t) => { let x = 0; for (let i = 0; i < fs.length; i++) x += Math.sign(Math.sin(T * fs[i] * t + ph[i])) / fs.length; return h(x * 0.8 + nz() * nm) * (ex(t, dec) + 0.6 * ex(t, 0.008)) * Math.min(1, t / (at || 1e-4)) + 0 * h2(0) })) }
+    const HAT = [2051, 3163, 4297, 5417, 6203, 8011], CR = [411, 587, 845, 1187, 1693, 2389, 3371, 4733, 6101, 7919]
+    const drum = (f, dec, nm, bend) => { const s = sweep(f * (bend || 1.5), f, 0.03), s2 = sweep(f * 1.59 * 1.2, f * 1.59, 0.02), l = lpf(f * 14), h = hpf(500); return norm(mk(dec * 5, (t) => s(t) * ex(t, dec) + s2(t) * 0.35 * ex(t, dec * 0.4) + h(l(nz())) * nm * ex(t, 0.018))) } // หนังกลอง
+    const bell = (modes, sec, dmp) => norm(mk(sec, (t) => modes.reduce((s, [f, a, d]) => s + a * (Math.sin(T * f * t) + 0.5 * Math.sin(T * (f * 1.0016) * t)) * ex(t, d * dmp), 0) * Math.min(1, t / 0.0006)))
+    const CHING = [[2640, 1, 1.1], [5480, 0.55, 0.7], [8900, 0.3, 0.35], [12600, 0.15, 0.2]]
+    const grains = function* (sec, n, f, q, dec, env) { const o = new Float32Array(Math.round(sec * sr)); for (let i = 0; i < n; i++) { if (i % 120 === 119) yield; const st = Math.floor(env() * o.length), b = bpf(f[0] + r() * (f[1] - f[0]), q), a = 0.3 + 0.7 * r(), m = Math.round(dec * 6 * sr); for (let j = 0; j < m && st + j < o.length; j++) o[st + j] += b(nz()) * Math.exp(-j / sr / dec) * a } return norm(o) }
+    const crowd = function* (sec, n, rise) { // คนเฮ: หลายเสียงไล่ระดับ ผ่านรูปปาก "เฮ/วู้"
+      const o = new Float32Array(Math.round(sec * sr))
+      for (let v = 0; v < n; v++) {
+        if (v % 3 === 2) yield
+        const f0 = 170 + r() * 330, st = r() * sec * 0.25, len = sec * (0.4 + 0.35 * r()), woo = r() > 0.5, b1 = bpf(woo ? 420 : 720, 5), b2 = bpf(woo ? 900 : 1900, 7), b3 = bpf(2900, 8), a = 0.4 + r() * 0.6; let p = r()
+        for (let i = Math.floor(st * sr), e = Math.min(o.length, Math.floor((st + len) * sr)), i0 = i; i < e; i++) { const u = (i - i0) / (e - i0), f = f0 * (1 + rise * Math.sin(Math.PI * Math.min(1, u * 1.3)) + 0.012 * Math.sin(u * 60)); p += f / sr; p -= Math.floor(p); const x = (p * 2 - 1) * 0.7 + nz() * 0.35; o[i] += (b1(x) + b2(x) * 0.6 + b3(x) * 0.25) * a * Math.min(1, u * 8) * Math.min(1, (1 - u) * 3) }
+      }
+      return norm(o, 0.8)
+    }
+    const loop = (sec, f) => { const x = Math.round(0.5 * sr), d = mk(sec + 0.5, f), n = d.length - x; for (let i = 0; i < x; i++) { const w = i / x; d[i] = d[i] * Math.sqrt(w) + d[n + i] * Math.sqrt(1 - w) } return norm(d.slice(0, n), 0.7) } // วนไม่มีรอยต่อ
+    return {
+      kick: () => kick(52, 0.13, 0.35), kickR: () => kick(58, 0.1, 0.8, 2), kick8: () => kick(43, 0.42, 0.12, 1.8), kickI: () => kick(49, 0.22, 0.5, 2.4),
+      snare: () => snare(190, 0.09, 0.75), snareR: () => snare(172, 0.13, 1), snare8: () => snare(210, 0.06, 0.55), snareI: () => snare(235, 0.07, 0.9), rim: () => bell([[1720, 1, 0.018], [2950, 0.6, 0.012], [480, 0.5, 0.02]], 0.12, 1), brush: () => { const b = bpf(3600, 0.6); return norm(mk(0.3, (t) => b(nz()) * Math.min(1, t / 0.03) * ex(t, 0.07)), 0.6) },
+      hat: () => metal(0.16, 0.028, HAT, 7000, 0.5), hatO: () => metal(0.8, 0.2, HAT, 6500, 0.5), crash: () => metal(2.6, 0.65, CR, 3200, 1.1), ride: () => metal(1.6, 0.42, CR.map((f) => f * 1.31), 4500, 0.25), china: () => metal(1.4, 0.3, CR.map((f) => f * 0.83), 2400, 1.2),
+      tom1: () => drum(165, 0.17, 0.35), tom2: () => drum(122, 0.21, 0.35), tom3: () => drum(84, 0.27, 0.35), cgh: () => drum(232, 0.1, 0.3, 1.12), cgl: () => drum(158, 0.17, 0.2, 1.1), slap: () => drum(330, 0.035, 1.4, 1.1), yaoL: () => drum(74, 0.3, 0.2, 1.35), yaoH: () => drum(268, 0.055, 1.1, 1.15), bongo: () => drum(395, 0.07, 0.35, 1.1), timb: () => drum(310, 0.2, 0.5, 1.05),
+      clap: () => { const b = bpf(1250, 1.1), h = hpf(600); return norm(mk(0.4, (t) => h(b(nz())) * ((t < 0.03 ? ex(t % 0.0105, 0.0035) : 0) + (t >= 0.03 ? ex(t - 0.03, 0.055) : 0)))) },
+      tamb: () => metal(0.3, 0.06, [5210, 6870, 8240, 9410, 10900], 5200, 0.4, 0.004), shk: () => { const h = hpf(5200); return norm(mk(0.14, (t) => h(nz()) * Math.min(1, t / 0.02) * ex(t, 0.028)), 0.7) }, cow: () => bell([[562, 1, 0.09], [845, 0.85, 0.07], [1690, 0.3, 0.03]], 0.5, 1), tri: () => bell([[4100, 1, 0.6], [7300, 0.5, 0.4], [10800, 0.3, 0.25]], 1.6, 1),
+      ching: () => bell(CHING, 2.2, 0.75), chap: () => bell(CHING, 0.2, 0.045), chab: () => metal(1.3, 0.3, CR.map((f) => f * 1.12), 2600, 0.7, 0.002), heart: () => { const k = kick(46, 0.09, 0, 1.2), o = new Float32Array(Math.round(0.6 * sr)); k.forEach((x, i) => { if (i < o.length) o[i] += x; const j = i + Math.round(0.24 * sr); if (j < o.length) o[j] += x * 0.6 }); return norm(o) },
+      stomp: () => { const a = kick(62, 0.12, 0.6), o = new Float32Array(Math.round(0.5 * sr)); for (let v = 0; v < 9; v++) { const s = Math.round(r() * 0.028 * sr); for (let i = 0; i < a.length && s + i < o.length; i++) o[s + i] += a[i] * (0.5 + r()) } return norm(o) },
+      claps: () => { let t = 0; return grains(0.5, 46, [800, 2100], 1.3, 0.011, () => Math.abs(r() + r() - 1) * 0.09 + 0.002 * (t++ % 3)) }, hey: () => crowd(0.75, 16, 0.12), horn: () => norm(mk(1.1, (t) => { let x = 0; for (const f of [466, 587, 698]) x += ((t * f * (1 - 0.05 * Math.max(0, t - 0.85))) % 1) * 2 - 1; return Math.tanh(x) * Math.min(1, t / 0.01) * Math.min(1, (1.1 - t) / 0.12) }), 0.7),
+      applause: () => grains(4.5, 1500, [700, 2600], 1.2, 0.009, () => { const u = (r() + r() * 0.6) / 1.6; return u * 0.97 }), cheer: () => crowd(3.2, 34, 0.35),
+      // วนเป็นพื้นหลัง
+      a_crowd: function* () { let o = null; for (let k = 0; k < 12; k++) { const b = bpf(280 + r() * 1500, 2.2), p = r() * 9, f = 1.5 + r() * 3.5, d = loop(7, (t) => b(nz()) * Math.max(0.12, Math.sin(T * f * t + p + Math.sin(t * 1.7 + p)))); if (o) for (let i = 0; i < o.length; i++) o[i] += d[i]; else o = d; yield } return norm(o, 0.7) },
+      a_rain: () => { const h = hpf(900), l = lpf(7500); let d = 0; return loop(6, () => { if (r() < 0.004) d = 1; d *= 0.985; return l(h(nz())) * (0.35 + d * 1.1) }) }, a_sea: () => { const l = lpf(900), h = hpf(120); return loop(9, (t) => h(l(nz())) * (0.25 + Math.pow(0.5 + 0.5 * Math.sin(T * t / 4.5 - 1.2), 2.2))) },
+      a_cricket: () => loop(6, (t) => { let x = 0; for (const [f, rt, p] of [[4380, 1.4, 0], [4910, 1.9, 0.4], [3870, 1.1, 0.7]]) { const u = (t * rt + p) % 1; x += u < 0.42 ? Math.sin(T * f * t) * Math.pow(Math.sin(T * 14 * u), 2) : 0 } return x * 0.5 + nz() * 0.012 }), a_vinyl: () => { const l = lpf(1200); let c = 0; return loop(5.4, () => { if (r() < 0.00022) c = (r() > 0.5 ? 1 : -1) * (0.3 + r()); c *= 0.8; return l(nz()) * 0.045 + c }) },
+      a_hiss: () => { const h = hpf(2500); return loop(5, () => h(nz())) }, a_wind: () => { const b = bpf(420, 0.8); return loop(8, (t) => b(nz()) * (0.4 + 0.6 * Math.pow(Math.sin(T * t / 8), 2))) }, a_fire: () => { const l = lpf(500), b = bpf(2300, 1.5); let d = 0; return loop(7, () => { if (r() < 0.0007) d = 0.4 + r(); d *= 0.992; return l(nz()) * 0.12 + b(nz()) * d * 1.6 }) },
+    }
+  }
+  const SY = new Map()
+  const sndSr = (c, id) => id.startsWith('a_') || /^(cheer|applause|hey)$/.test(id) ? (/^(a_crowd|cheer|hey)$/.test(id) ? 16000 : 24000) : c.sampleRate, sndHas = (c, id) => SND.has(id + sndSr(c, id))
+  function* sndMake(c, id) { // เสียงหนักๆ ทำทีละชิ้นเล็กๆ หน้าไม่ค้าง
+    const sr = sndSr(c, id), key = id + sr; if (SND.has(key)) return SND.get(key)
+    if (!SY.has(sr)) SY.set(sr, synth(sr))
+    let d = SY.get(sr)[id](); if (d.next) d = yield* d
+    const b = c.createBuffer(1, d.length, sr); b.copyToChannel(d, 0); SND.set(key, b); return b
+  }
+  function snd(c, id) { const g = sndMake(c, id); for (;;) { const x = g.next(); if (x.done) return x.value } }
+  const WQ = []; let wGen = null, wT = 0
+  function sndWarm(c, ids) { // เตรียมเสียงไว้ก่อนแบบเบื้องหลัง ครั้งละไม่กี่ ms
+    for (const id of ids) if (!sndHas(c, id) && !WQ.includes(id)) WQ.push(id)
+    if (wT || !WQ.length) return
+    wT = setInterval(() => { if (!wGen) { if (!WQ.length) { clearInterval(wT); wT = 0; return } wGen = sndMake(c, WQ[0]) } if (wGen.next().done) { wGen = null; WQ.shift() } }, 12)
+  }
+  const HEAVY = /^(a_|cheer|applause|hey)/
+  const KITS = {
+    live: ['🥁 กลองสด', {}], rock: ['🤘 ร็อก', { kick: 'kickR', snare: 'snareR' }], e808: ['🔊 808', { kick: 'kick8', snare: 'snare8' }], isan: ['🎪 รถแห่', { kick: 'kickI', snare: 'snareI', cgh: 'bongo', tom1: 'timb' }],
+  }
+  const PADS = [['crash', '💥 แครช'], ['ride', '🔔 ไรด์'], ['hatO', '🎩 ไฮแฮทเปิด'], ['hat', '🎩 ไฮแฮท'], ['tom1', '🥁 ทอม 1'], ['tom2', '🥁 ทอม 2'], ['tom3', '🥁 ทอมใหญ่'], ['clap', '👏 แคลป'], ['snare', '🥁 สแนร์'], ['kick', '🦶 กระเดื่อง'], ['cow', '🐮 คาวเบลล์'], ['tamb', '🪇 แทมบูรีน'],
+    ['cgh', '🪘 คองก้าสูง'], ['cgl', '🪘 คองก้าต่ำ'], ['yaoH', '🪘 กลองยาว ปะ'], ['yaoL', '🪘 กลองยาว เท่ง'], ['ching', '🔔 ฉิ่ง'], ['chap', '🔕 ฉับ'], ['chab', '🥏 ฉาบ'], ['horn', '📯 แตรลม'], ['hey', '🗣 เฮ้!'], ['cheer', '🙌 เสียงเฮ'], ['applause', '👏 ปรบมือ'], ['stomp', '🦵 กระทืบเท้า']]
+  // เพื่อนร่วมวง: 16 ช่อง = 4 จังหวะ · X ดัง x ปกติ . เบา - เงียบ · sw = จังหวะเหวี่ยง
+  const BANDS = {
+    conga: ['🪘 คองก้า', { cgh: 'x--x--x---x---xx', cgl: '------.-X-----x-', slap: '----x-------x---', shk: '.-.-.-.-.-.-.-.-' }], rock: ['🥁 กลองร็อก', { kickR: 'X------xX-x-----', snareR: '----X-------X---', hat: 'x-x-x-x-x-x-x-x-' }], clap: ['👏 ปรบมือ', { clap: '----x-------x---', claps: '----X-------X---' }], shake: ['🪇 เชก+แทม', { shk: 'x.x.x.x.x.x.x.x.', tamb: '----x-------x---' }],
+    swing: ['🎷 สวิงแปรง', { brush: 'x---x-.-x---x-.-', ride: 'x---x--xx---x--x', hat: '----x-------x---' }, 1], latin: ['💃 ลาติน', { cow: 'X---x-x-X---x-x-', cgh: 'x--x--x---x---x-', cgl: '------------x--X', timb: '---.------.x----', shk: 'x.x.x.x.x.x.x.x.' }], disco: ['🕺 ดิสโก้', { kick: 'X---X---X---X---', hatO: '--x---x---x---x-', clap: '----X-------X---', tamb: 'x.x.x.x.x.x.x.x.' }], house: ['🎧 เฮาส์', { kick: 'X---X---X---X---', hatO: '--x---x---x---x-', clap: '----x-------x---' }],
+    trap: ['🔊 ฮิปฮอป', { kick8: 'X-----x---x-----', snare8: '--------X-------', hat: 'x-x-x-x-x-xxx-x-' }], reggae: ['🌴 เร็กเก้', { kick: '--------X-------', rim: '--------X-------', hat: '--x---x---x---x-', shk: '.-.-.-.-.-.-.-.-', cgh: '--x---x---x---xx' }], country: ['🤠 คันทรี่', { stomp: 'X-------X-------', clap: '----X-------X---', shk: 'x-xxx-xxx-xxx-xx' }], march: ['🎺 มาร์ช', { kick: 'X-------X-------', snare: 'x---x-xxx---xxxx', chab: '----x-------x---' }],
+    metal: ['⚡ กระเดื่องคู่', { kickR: 'xxxxxxxxxxxxxxxx', snareR: '----X-------X---', china: 'x---x---x---x---' }], funk: ['🥂 ฟังก์', { kick: 'X--x--x---x--x--', snare: '----X--.-.--X--.', hat: 'x.x.x.x.x.x.x.x.', cow: '--x-------x-----' }], full: ['🎶 ทั้งวง', { kick: 'X-----x-X-------', snare: '----X-------X---', hat: 'x-x-x-x-x-x-x-x-', cgh: '---x--x----x--x-', tamb: '----x-------x---', shk: '.x.x.x.x.x.x.x.x' }], stomp: ['🙌 ตบ-ตบ-แปะ', { stomp: 'X-X-----X-X-----', claps: '----X-------X---' }],
+    sam: ['🚚 สามช่า', { kickI: 'X---X---X-x-X---', snareI: '----x-------x---', cgh: 'x-x---x-x-xx--x-', cow: 'X---x---X---x---', chab: '----x-------x---' }], sing: ['🎪 ซิ่งอีสาน', { kickI: 'X--xX---X--xX---', snareI: '--x---x---x---x-', cgh: 'x-xxx-xxx-xxx-xx', ching: '----x-------x---', chab: 'x-------x-------' }], yao: ['🪘 กลองยาว', { yaoL: 'X-----X-X-------', yaoH: '--x-x-----x-x-x-', ching: '----x-----------', chap: '------------x---', chab: 'x---x---x---x---' }], ching: ['🔔 ฉิ่งฉับ', { ching: 'x-------x-------', chap: '----x-------x---' }],
+    ramwong: ['🎋 รำวง', { yaoL: 'X---X-X-X-------', yaoH: '--------------x-', cgh: '--x---x---x-x-x-', ching: 'x-------x-------', chap: '----x-------x---' }], heart: ['❤️ หัวใจ', { heart: 'X-------X-------' }],
+  }
+  // ---- หาจังหวะเพลงจากเสียงที่โหลดมาล่วงหน้า (ไม่ใช้ AI ไม่มีความหน่วง เพราะรู้ล่วงหน้าทั้งเพลง) ----
+  const BT = { ver: 0, beats: [], bpm: 0, conf: 0, from: 0, to: 0, at: 0 }
+  function lvEnv(p, R) { // พลังงาน 3 ย่าน 100 ครั้ง/วิ ต่อเสียง 1 วิ
+    const h = R / 100, e = new Float32Array(300), al = 1 - Math.exp(-2 * Math.PI * 160 / R), ah = 1 - Math.exp(-2 * Math.PI * 2500 / R); let lo = 0, md = 0
+    for (let f = 0; f < 100; f++) { let a = 0, b = 0, c = 0; for (let i = Math.round(f * h), z = Math.round((f + 1) * h); i < z; i++) { const x = p.L[i] + p.R[i]; lo += (x - lo) * al; md += (x - md) * ah; a += lo * lo; b += (md - lo) * (md - lo); c += (x - md) * (x - md) } e[f * 3] = a / h; e[f * 3 + 1] = b / h; e[f * 3 + 2] = c / h }
+    return e
+  }
+  function beatTrack(E) { // E = [ต่ำ, กลาง, สูง]×เฟรม (พลังงาน) → { beats (เฟรม), bpm, conf }
+    const n = E.length / 3, on = new Float32Array(n), B = [new Float32Array(n), new Float32Array(n), new Float32Array(n)]
+    for (let b = 0; b < 3; b++) { let mx = 0; for (let i = 0; i < n; i++) mx = Math.max(mx, E[i * 3 + b]); const fl = mx * 1e-4 + 1; let p1 = 0, p2 = 0; for (let i = 0; i < n; i++) { const v = Math.log(E[i * 3 + b] + fl), d = i > 1 ? Math.max(0, v - Math.max(p1, p2) ) : 0; B[b][i] = d; on[i] += d * [1.1, 0.9, 0.8][b]; p2 = p1; p1 = v } }
+    const sm = new Float32Array(n); for (let i = 0; i < n; i++) { let s = 0, w = 0; for (let j = -3; j <= 3; j++) if (on[i + j] !== undefined) { const g = Math.exp(-j * j / 3.4); s += on[i + j] * g; w += g } sm[i] = s / w }
+    let run = 0; const W = 100, o = new Float32Array(n); for (let i = 0; i < Math.min(W, n); i++) run += sm[i]; for (let i = 0; i < n; i++) { const a = Math.max(0, i - W), z = Math.min(n, i + W); if (i + W < n && i) run += sm[i + W - 1] || 0; if (i > W) run -= sm[i - W - 1]; o[i] = Math.max(0, sm[i] - run / (z - a)) }
+    let sd = 0; for (const x of o) sd += x * x; sd = Math.sqrt(sd / n) || 1; for (let i = 0; i < n; i++) o[i] /= sd
+    const ac = new Float32Array(490); for (let l = 25; l < 490; l++) { let s = 0; for (let i = l; i < n; i++) s += o[i] * o[i - l]; ac[l] = s / Math.max(1, n - l) }
+    const at = (l) => { const i = Math.floor(l), f = l - i; return i + 1 < 490 ? ac[i] * (1 - f) + ac[i + 1] * f : 0 }
+    let best = 0, lag = 50, tot = 0
+    for (let l = 30; l <= 110; l += 0.1) { const s = (at(l) + 0.6 * at(2 * l) + 0.15 * at(3 * l) + 0.55 * at(4 * l)) * Math.exp(-0.5 * Math.pow(Math.log2(l / 52) / 0.75, 2)); tot += s; if (s > best) { best = s; lag = l } }
+    const C = new Float32Array(n), P0 = new Int32Array(n).fill(-1), a = Math.round(lag * 0.6), z = Math.round(lag * 1.6), pen = []; for (let d = a; d <= z; d++) pen.push(-110 * Math.pow(Math.log(d / lag), 2))
+    for (let i = 0; i < n; i++) { let m = 0, q = -1; for (let d = a; d <= z && d <= i; d++) { const s = C[i - d] + pen[d - a]; if (q < 0 || s > m) { m = s; q = i - d } } if (q >= 0 && m > 0) { C[i] = o[i] + m; P0[i] = q } else C[i] = o[i] }
+    let e = n - 1; for (let i = Math.max(0, n - z); i < n; i++) if (C[i] > C[e]) e = i
+    const bt = []; for (let i = e; i >= 0; i = P0[i]) { bt.push(i); if (P0[i] < 0) break } bt.reverse()
+    const f = bt.map((i) => { const x = o[i - 1] || 0, y = o[i], w = o[i + 1] || 0, d = x - 2 * y + w; return i + (d < 0 ? Math.max(-0.5, Math.min(0.5, 0.5 * (x - w) / d)) : 0) }) // ละเอียดกว่า 10 ms
+    const s2 = f.map((x, i) => { if (i < 2 || i > f.length - 3) return x; return (f[i - 2] + f[i - 1] + x + f[i + 1] + f[i + 2]) / 5 }) // เดินเรียบเหมือนคนตี
+    let on1 = 0; for (const i of bt) on1 += Math.max(o[i - 1] || 0, o[i], o[i + 1] || 0); on1 /= bt.length || 1
+    let ph = 0, bs = -1e9; const pk = (b, i) => Math.max(b[i - 1] || 0, b[i] || 0, b[i + 1] || 0); for (let p = 0; p < 4; p++) { let s = 0; for (let i = p; i + 3 < bt.length; i += 4) s += pk(B[0], bt[i]) * 1.2 + pk(B[0], bt[i + 2]) * 0.5 - pk(B[0], bt[i + 1]) * 0.6 - pk(B[0], bt[i + 3]) * 0.6 + pk(B[1], bt[i + 1]) * 0.7 + pk(B[1], bt[i + 3]) * 0.7; if (s > bs) { bs = s; ph = p } }
+    const span = bt.length > 2 ? (f[f.length - 1] - f[0]) / (f.length - 1) : lag
+    return { beats: s2, bpm: 6000 / span, conf: on1, phase: ph }
+  }
+  // ---- ตัวคุม: สลับแบบไล่เสียง 60 ms ไม่มีเสียงแกรก · สร้างเฉพาะชิ้นที่ใช้ ----
+  const LV = { g: null, key: '', on: false, hits: [], next: 0, amb: null, ambId: '', out: null, pad: null, beatsFor: null }
+  window.__vcLV = Object.assign(LV, { MODE, BANDS, BT, lvMake, snd })
+  const lvSp = () => (MODE[P.live.name] || {}).sp || {}
+  const lvTaps = () => { const n = A.nodes, L = [[n.auto, 'x']]; if (AIX.gV) { L.push([AIX.gV, 'v'], [api ? AIX.gM : AIX.gA, 'm']); if (AIX.g6) AIX.g6.forEach((g, i) => L.push([g, i])) } return L.filter((x) => x[0]) }
+  function lvKill(G) { for (const [s, d] of G.taps) { try { s.disconnect(d) } catch { /* ไม่เป็นไร */ } } G.dispose() }
+  function lvApply(force) { // เรียกทุกครั้งที่ค่าเปลี่ยน ถ้าไม่มีอะไรเปลี่ยนจะไม่ทำอะไร
+    if (!A.nodes || !P.live) return
+    const c = A.ctx, L = P.live, on = !!(L.on && P.on && !bypass && MODE[L.name]), key = on ? [L.name, L.amt, +sixOn(), +!!AIX.gV].join() : ''
+    if (key === LV.key && !force) return
+    LV.key = key
+    if (!LV.out) { LV.out = c.createGain(); LV.out.connect(A.nodes.lim) }
+    const old = LV.g; let G = null, t = 0
+    if (on) {
+      try { G = lvMake(c, lvSp(), L.name, { amt: L.amt / 100, pos: L.pos, six: sixOn() }); LV.err = '' } catch (e) { LV.err = 'เครื่องนี้เล่นแบบนี้ไม่ได้: ' + (e && e.message || e); L.on = false; LV.key = ''; if (!LV.g) return } // พลาด = กลับเสียงเดิม ไม่เงียบ
+    }
+    if (G) {
+      G.out.connect(A.nodes.lim); G.taps = []
+      for (const [s, id] of lvTaps()) { const d = typeof id === 'number' ? G.in.s && G.in.s[id] : G.in[id]; if (d) { s.connect(d); G.taps.push([s, d]) } }
+    }
+    LV.g = G; t = c.currentTime + 0.012 // เวลาหลังสร้างวงจรเสร็จ (เครื่องช้าก็ไม่สะดุด)
+    if (G) { G.out.gain.setValueAtTime(0, t); G.out.gain.linearRampToValueAtTime(1, t + 0.06) }
+    const dry = A.nodes.lvDry.gain; dry.cancelScheduledValues(t)
+    if (!old || !G) { dry.setValueAtTime(old ? 0 : 1, t); dry.linearRampToValueAtTime(G ? 0 : 1, t + 0.06) }
+    if (old) { old.out.gain.cancelScheduledValues(t); old.out.gain.setValueAtTime(1, t); old.out.gain.linearRampToValueAtTime(0, t + 0.06); setTimeout(() => lvKill(old), 250) }
+    LV.on = on; lvCancel()
+  }
+  function lvCancel(after) { const t = A.ctx ? A.ctx.currentTime : 0; for (const h of LV.hits) if (h.t > (after || t)) { try { h.n.stop() } catch { /* ไม่เป็นไร */ } } LV.hits = LV.hits.filter((h) => h.t <= t && h.t > t - 4); LV.next = 0 }
+  function hit(id, vel, when, to, kit) { // เล่นเสียงหนึ่งที
+    const c = A.ctx, k = KITS[kit || 'live'][1][id] || id
+    if (HEAVY.test(k) && !sndHas(c, k)) { sndWarm(c, [k]); const t0 = Date.now(), w = setInterval(() => { if (sndHas(c, k)) { clearInterval(w); hit(id, vel, 0, to, kit) } else if (Date.now() - t0 > 4000) clearInterval(w) }, 40); return null }
+    const s = c.createBufferSource(), g = c.createGain()
+    s.buffer = snd(c, k); g.gain.value = vel; s.connect(g)
+    const pan = { hat: 0.3, hatO: 0.3, ride: -0.35, crash: 0.4, tom1: 0.25, tom2: -0.05, tom3: -0.35, cgh: -0.45, cgl: -0.3, slap: -0.45, shk: 0.55, tamb: 0.5, cow: 0.4, ching: 0.35, chap: 0.35, chab: -0.4, yaoL: -0.15, yaoH: -0.3, claps: -0.2, china: -0.5, timb: 0.35 }[id]
+    if (pan && c.createStereoPanner) { const p = c.createStereoPanner(); p.pan.value = pan; g.connect(p); p.connect(to) } else g.connect(to)
+    s.start(when || 0); s.onended = () => g.disconnect(); return s
+  }
+  const lvVol = () => { const v = A.el; return v ? (v.muted && !AIX.weMuted ? 0 : v.volume) : 1 }
+  const bandId = () => P.live.band === 'none' ? '' : P.live.band || lvSp().bd || ''
+  function lvBeats(T) { // อัปเดตแผนที่จังหวะเมื่อมีเสียงเพิ่ม (ทีละนิด ไม่ให้หน้ากระตุก)
+    const R = AIX.R; let n = 0, a = Math.floor(T), b = a
+    while (a > 0 && AIX.pages.has(a - 1)) a--
+    while (AIX.pages.has(b)) b++
+    for (let p = Math.floor(T); p < b && n < 12; p++) { const g = AIX.pages.get(p); if (g && !g.env && g.f[g.f.length - 2]) { g.env = lvEnv(g, R); n++ } }
+    if (!n) for (let p = a; p < b && n < 12; p++) { const g = AIX.pages.get(p); if (!g.env) { if (!g.f[g.f.length - 2] && p < b - 1) g.env = new Float32Array(300); else if (g.f[g.f.length - 2]) { g.env = lvEnv(g, R); n++ } } }
+    a = Math.floor(T); b = a
+    const ok = (p) => AIX.pages.has(p) && AIX.pages.get(p).env; while (ok(a - 1)) a--; while (ok(b)) b++
+    if (b - a < 8) return false
+    if (BT.map === AIX.pages && T >= BT.from && T < BT.to - 3 && (b - a < (BT.to - BT.from) * 1.5 || n) && BT.bpm) return true
+    if (BT.map === AIX.pages && BT.from === a && BT.to === b) return true
+    if (n && b - T < 25 && BT.map === AIX.pages && BT.bpm && T < BT.to - 1) return true
+    const E = new Float32Array((b - a) * 300); for (let p = a; p < b; p++) E.set(AIX.pages.get(p).env, (p - a) * 300)
+    const r = beatTrack(E), sm = []; let mx = 0
+    for (let p = 0; p < b - a; p++) { let s = 0; for (let i = 0; i < 300; i++) s += E[p * 300 + i]; sm.push(s); }
+    const so = sm.slice().sort((x, y) => x - y), ref = so[Math.floor(so.length * 0.7)] || 1
+    Object.assign(BT, { map: AIX.pages, from: a, to: b, beats: r.beats.map((x) => a + x / 100), bpm: r.bpm, conf: r.conf, phase: r.phase, loud: sm.map((x) => Math.min(1, Math.pow(x / ref, 0.35))), ver: BT.ver + 1 })
+    lvCancel(A.ctx.currentTime + 0.05)
+    return true
+  }
+  function lvAmb(want, vol) { // บรรยากาศวนเบาๆ
+    const c = A.ctx, t = c.currentTime
+    if (want && !sndHas(c, 'a_' + want)) { sndWarm(c, ['a_' + want]); want = '' }
+    if (want !== LV.ambId) {
+      if (LV.amb) { const o = LV.amb; o.g.gain.setTargetAtTime(0, t, 0.15); setTimeout(() => { try { o.s.forEach((s) => s.stop()); o.g.disconnect() } catch { /* ไม่เป็นไร */ } }, 900); LV.amb = null }
+      LV.ambId = want
+      if (want) { const b = snd(c, 'a_' + want), g = c.createGain(), m = c.createChannelMerger(2), s = [0, 1].map((ch) => { const n = c.createBufferSource(); n.buffer = b; n.loop = true; n.connect(m, 0, ch); n.start(0, ch * b.duration * 0.47); return n }); g.gain.value = 0; m.connect(g); g.connect(LV.out); LV.amb = { g, s } }
+    }
+    if (LV.amb) LV.amb.g.gain.setTargetAtTime(vol, t, 0.25)
+  }
+  function lvTick() { // ทุก 120 ms: ป้อนเพื่อนร่วมวงล่วงหน้า 1.3 วิ ตรงกับเวลาเพลงจริง
+    if (!A.ctx || !P.live) return
+    lvApply()
+    const L = P.live, v = A.el, c = A.ctx, sp = lvSp()
+    if (!LV.on || !v || v.paused) { if (LV.amb || LV.ambId) lvAmb(LV.on ? LV.ambId : '', 0); if (LV.hits.length) lvCancel(); return }
+    const vol = lvVol(); LV.out.gain.setTargetAtTime(vol, c.currentTime, 0.02)
+    lvAmb(sp.am || '', (sp.av || 0) * L.crowd / 100 * 0.16 * L.amt / 100)
+    const T = v.currentTime
+    if (L.cheer && sp.am === 'crowd' && AIX.dur > 40 && T > AIX.dur - 7 && LV.endFor !== AIX.ms) { LV.endFor = AIX.ms; hit('applause', 0.35, 0, LV.out); hit('cheer', 0.22, c.currentTime + 0.4, LV.out) } // ใกล้จบเพลง คนดูปรบมือ
+    const bd = BANDS[bandId()]
+    if (bd && LV.warm !== bandId()) { LV.warm = bandId(); sndWarm(c, Object.keys(bd[1])) }
+    if (bd && !Object.keys(bd[1]).every((x) => sndHas(c, x))) return
+    if (!bd || !L.bandOn || !AIX.anchor || !AIX.cover || !lvBeats(T)) { if (LV.hits.length) lvCancel(); return }
+    if (LV.anc !== AIX.resets || LV.ver !== BT.ver || LV.bid !== bandId() + L.mul + L.shift) { LV.anc = AIX.resets; LV.ver = BT.ver; LV.bid = bandId() + L.mul + L.shift; lvCancel() }
+    const now = c.currentTime, song = AIX.anchor.vt + (now - AIX.anchor.ct), end = song + 1.3, B = BT.beats
+    let i = 0, hi = B.length; while (i < hi) { const m = (i + hi) >> 1; if (B[m] < song - 1) i = m + 1; else hi = m }
+    const gain = L.bandVol / 100 * 0.5, quiet = /^(hat|shk|tamb|ride|brush)/, splash = /^(chab|china|crash|hatO)/, from = Math.max(song + 0.03, LV.next)
+    for (i = Math.max(0, i - 1); i + 1 < B.length && B[i] < end; i++) {
+      const len = B[i + 1] - B[i], sub = L.mul === 2 ? 8 : L.mul === 0.5 ? 2 : 4
+      for (let q = 0; q < sub; q++) {
+        let u = q / sub; if (bd[2] && q % 2) u = (q - 1) / sub + (q === 1 && sub === 4 ? 0.33 : 0.33)
+        const st = B[i] + len * u; if (st < from || st >= end) continue
+        const step = ((((i - BT.phase + 4000) * sub + q) + L.shift * 4) % 16 + 16) % 16, ld = BT.loud[Math.max(0, Math.min(BT.loud.length - 1, Math.floor(st) - BT.from))] || 0
+        if (ld < 0.3) continue // เพลงเงียบ เพื่อนก็หยุดรอ
+        for (const [id, pat] of Object.entries(bd[1])) { const ch = pat[step]; if (!ch || ch === '-') continue; const vel = (ch === 'X' ? 1 : ch === 'x' ? 0.68 : 0.36) * ld * (0.93 + 0.14 * Math.random()); const w = AIX.anchor.ct + (st - AIX.anchor.vt) + (Math.random() - 0.5) * 0.004; LV.hits.push({ t: w, n: hit(id, vel * gain * (splash.test(id) ? 0.42 : quiet.test(id) ? 0.5 : 1), Math.max(w, now), LV.out) }) }
+      }
+    }
+    LV.next = end; LV.hits = LV.hits.filter((h) => h.t > now - 3)
+  }
+  setInterval(() => { try { lvTick() } catch (e) { LV.err = String(e && e.message || e) } }, 120)
+  async function padHit(id, vel) { // แผ่นกลอง: เสียงออกทันที ไม่ผ่านตัวแยก
+    if (!A.ctx) A.build()
+    if (A.ctx.state !== 'running') A.ctx.resume().catch(() => {})
+    if (!LV.pad) { LV.pad = A.ctx.createGain(); LV.pad.connect(A.nodes.lim) }
+    LV.pad.gain.value = P.live.padVol / 100
+    if (id === 'hat' && LV.lastO) { try { LV.lastO.stop(A.ctx.currentTime + 0.02) } catch { /* ไม่เป็นไร */ } LV.lastO = null } // เหยียบไฮแฮทปิด
+    const s = hit(id, vel || 0.8, 0, LV.pad, P.live.kit); if (id === 'hatO') LV.lastO = s
+    LV.pads = (LV.pads || 0) + 1
+  }
+
+  // ---- จำผลแยกไว้ในเครื่อง: เปิดเพลงเดิมซ้ำ ไม่ต้องแยกใหม่ (ไม่กินแบตรอบสอง) ----
+  const CA = { db: null, key: '', hit: null, hits: 0, saved: 0, MAX: 6, off: false }
+  window.__vcCA = CA
+  const caReq = (r) => new Promise((ok, no) => { r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error) })
+  async function caDb() {
+    if (CA.db || CA.off) return CA.db
+    try { const o = indexedDB.open('vocal-cut', 1); o.onupgradeneeded = () => { o.result.createObjectStore('b'); o.result.createObjectStore('m') }; CA.db = await caReq(o) } catch { CA.off = true }
+    return CA.db
+  }
+  const caName = () => { const v = new URLSearchParams(location.search).get('v') || (location.pathname.match(/\/shorts\/([\w-]+)/) || [])[1]; return v && AIX.dur ? [v, Math.round(AIX.dur * 10), AIX.R, P.aiq].join('|') : '' }
+  function caPrint(k) { // ลายนิ้วมือเสียงต้นฉบับของท่อนนี้ → กันเอาผลผิดเพลงมาใช้
+    const o = new Int16Array(192), R = AIX.R; let j = 0
+    for (const f of [0.6, 1.7, 2.8, 3.9]) { const g = Math.round((k * AIX.B + f) * R), pg = Math.floor(g / R), p = AIX.pages.get(pg), i0 = g - pg * R; for (let i = 0; i < 48; i++, j++) o[j] = p ? p.L[i0 + i] : 0 }
+    return o
+  }
+  async function caOpen() { // เพลงใหม่ → ดูว่าเคยแยกไว้ไหม
+    const key = caName(); if (!key || (key === CA.key && CA.map === AIX.ai) || P.cache === false || AIX.dur > 900 || api) return
+    CA.key = key; CA.hit = null; CA.bad = 0; const map = (CA.map = AIX.ai); CA.t0 = Date.now(); CA.busy = true
+    try {
+      const d = await caDb(); if (!d) return
+      const tx = d.transaction('b'), rg = IDBKeyRange.bound(key + '|', key + '|\uffff'), [ks, vs] = await Promise.all([caReq(tx.objectStore('b').getAllKeys(rg)), caReq(tx.objectStore('b').getAll(rg))])
+      if (CA.key !== key || AIX.ai !== map) return
+      if (ks.length) { CA.hit = new Map(ks.map((x, i) => [+x.slice(key.length + 1), vs[i]])); const t2 = d.transaction('m', 'readwrite'); t2.objectStore('m').put(Date.now(), key) }
+    } catch { /* ไม่มีของเก่า */ } finally { CA.busy = false }
+  }
+  function caUse(k) { // ใช้ผลเก่าได้ → คืน true
+    const h = CA.hit && CA.hit.get(k); if (!h) return false
+    const B = AIX.B, e = Math.min(AIX.dur, (k + 1) * B); if (!aiCovered(k * B, e)) return false
+    CA.hit.delete(k)
+    const p = caPrint(k); let er = 0, en = 0; for (let i = 0; i < p.length; i++) { er += (p[i] - h.fp[i]) ** 2; en += p[i] ** 2 }
+    if (er > en * 4e-4 + p.length * 40) { CA.bad = (CA.bad || 0) + 1; if (CA.bad > 2) CA.hit = null; return false }
+    const b = AIX.ai.get(k) || {}; if (b.pend || b.L) return false
+    AIX.ai.set(k, Object.assign(b, { L: h.L, R: h.R, q: h.q, v: null, m: null, err: 0, old: true })); CA.hits++; return true
+  }
+  async function caSave(k, b) {
+    if (P.cache === false || api || AIX.dur > 900 || !b.L || b.old || CA.key !== caName()) return
+    try {
+      const d = await caDb(); if (!d) return
+      const key = CA.key, tx = d.transaction(['b', 'm'], 'readwrite'); tx.objectStore('b').put({ L: b.L, R: b.R, q: b.q, fp: caPrint(k) }, key + '|' + k); tx.objectStore('m').put(Date.now(), key); CA.saved++
+      if (CA.cut !== key) { CA.cut = key; await caTrim(d, CA.MAX) }
+    } catch { CA.off = true }
+  }
+  async function caTrim(d, keep) { // เก็บไม่เกิน 6 เพลงล่าสุด (~40 MB ต่อเพลง)
+    const tx = d.transaction('m'), [ks, ts] = await Promise.all([caReq(tx.objectStore('m').getAllKeys()), caReq(tx.objectStore('m').getAll())])
+    for (const [k] of ks.map((x, i) => [x, ts[i]]).sort((a, b) => b[1] - a[1]).slice(keep)) { const t = d.transaction(['b', 'm'], 'readwrite'); t.objectStore('b').delete(IDBKeyRange.bound(k + '|', k + '|\uffff')); t.objectStore('m').delete(k) }
+    CA.songs = Math.min(keep, ks.length)
+  }
   // ---------- หน้าตา ----------
   const CSS = `
   :host { all: initial; }
@@ -1509,6 +1912,18 @@ registerProcessor('vc-spectral', VC)`
   .eqf { display: flex; justify-content: space-between; align-items: center; gap: 8px; } .chip.held { border-color: var(--amber); color: var(--amber); }
   @media (max-width: 680px) { .eqg { grid-template-columns: minmax(0,1fr); } #eqC { height: 200px; order: -1; } #eqL { display: grid; grid-template-columns: 1fr 1fr; gap: 0 12px; } .eqp { max-height: 86vh; overflow-y: auto; } }
   @media (prefers-reduced-motion: reduce) { .fx .power.on .power-ico { animation: none; } }
+  /* แสดงสด */
+  .lvt { display: grid; grid-template-columns: repeat(4,1fr); gap: 4px; margin-bottom: 8px; padding: 4px; background: #ffffff08; border-radius: 12px; }
+  .lvg { display: grid; grid-template-columns: repeat(auto-fill,minmax(132px,1fr)); gap: 6px; margin: 8px 0; height: 232px; overflow-y: auto; align-content: start; -webkit-overflow-scrolling: touch; }
+  .lm { display: flex; align-items: center; gap: 7px; text-align: left; padding: 8px; min-height: 44px; border-radius: 12px; border: 1px solid var(--line); background: linear-gradient(135deg,#ffffff0d,#ffffff04); font-size: 12px; line-height: 1.25; transition: transform .12s; }
+  .lm i { font-style: normal; font-size: 20px; } .lm:active { transform: scale(.96); } .lm.on { border-color: var(--teal); background: linear-gradient(135deg,var(--accDeep),var(--accDeep2)); box-shadow: 0 0 14px var(--acc22); }
+  .lvf { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; } .lvf b { color: var(--teal); flex: 1; min-width: 130px; }
+  .lv2 { display: grid; grid-template-columns: 1fr 1fr; gap: 0 16px; margin-top: 6px; }
+  #lvC { width: 100%; height: 280px; background: #05080f; border-radius: 14px; touch-action: none; display: block; cursor: grab; margin-bottom: 8px; }
+  .pads { display: grid; grid-template-columns: repeat(8,1fr); gap: 6px; margin: 8px 0; touch-action: none; }
+  .pad { position: relative; height: 78px; border-radius: 14px; border: 1px solid hsl(var(--h) 70% 55% / .5); background: linear-gradient(160deg,hsl(var(--h) 60% 30% / .55),#0a101c); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; font-size: 11px; user-select: none; -webkit-user-select: none; touch-action: none; padding: 2px; }
+  .pad i { font-style: normal; font-size: 22px; } .pad small { position: absolute; right: 6px; top: 4px; color: var(--mute); font-size: 9.5px; } .pad.hit { transform: scale(.93); background: hsl(var(--h) 85% 55%); box-shadow: 0 0 22px hsl(var(--h) 85% 55% / .7); }
+  @media (max-width: 680px) { .pads { grid-template-columns: repeat(4,1fr); } .pad { height: 62px; } .lv2 { grid-template-columns: minmax(0,1fr); } }
   [hidden] { display: none !important; }
   `
   const HTML = `
@@ -1530,6 +1945,7 @@ registerProcessor('vc-spectral', VC)`
           <div class="stats"><div><b id="s1">–</b><small>ล่วงหน้า</small></div><div><b id="s2">–</b><small>แยกแล้ว</small></div><div><b id="s3">–</b><small>ต่อรอบ</small></div></div>
         </div>
         <div class="eqrow"><button class="wide" id="eqBtn"><span>🎛 EQ 31 ย่าน · บูสเสียง</span><span class="val" id="eqN">ปิด</span></button><label class="sw"><input type="checkbox" id="eqOn2"><span></span></label></div>
+        <div class="eqrow"><button class="wide" id="lvBtn"><span>🎪 แสดงสด · 100 แบบ</span><span class="val" id="lvN">ปิด</span></button><label class="sw"><input type="checkbox" id="lvOn2"><span></span></label></div>
         <div class="tabs"><button class="tab" data-tab="cut">🎚 ตัดเสียง</button><button class="tab" data-tab="tune">🔧 ปรับแต่ง</button><button class="tab" data-tab="look">🎨 แสงสี</button></div>
         <section id="tCut" class="card">
           <div class="modes">
@@ -1557,6 +1973,11 @@ registerProcessor('vc-spectral', VC)`
             <div class="hint" id="qH" style="margin-top:4px"></div>
             <div class="opt" style="margin-top:8px"><label>⏩ อ่านล่วงหน้าทั้งเพลง</label><label class="sw"><input type="checkbox" id="cA"><span></span></label>
               <div class="hint full">ตอนเริ่มเพลง ภาพจะกระโดดครู่เดียวเพื่อโหลดเสียงล่วงหน้า (คลิปยาวเกิน 15 นาที อ่านไปข้างหน้า 5 นาที)</div></div>
+            <div class="rng-h" style="margin-top:8px"><b>🔋 การใช้พลังงาน</b></div>
+            <div class="chips"><button class="chip" data-pw="fast">⚡ เร็วสุด</button><button class="chip" data-pw="auto">⚖️ สมดุล</button><button class="chip" data-pw="eco">🔋 ประหยัดแบต</button></div>
+            <div class="hint" id="pwH" style="margin-top:4px"></div>
+            <div class="opt" style="margin-top:8px"><label>💾 จำเพลงที่แยกแล้ว</label><label class="sw"><input type="checkbox" id="cC"><span></span></label>
+              <div class="hint full">เปิดเพลงเดิมซ้ำ พร้อมเร็วขึ้นและไม่ต้องแยกใหม่ · เก็บ 6 เพลงล่าสุดในเครื่องนี้ (~40 MB ต่อเพลง) <button class="chip" id="cClr">🗑 ล้างที่จำไว้</button></div></div>
           </div>
           <div class="rng" id="rngBox">
             <div class="rng-h"><b>🎛 ย่านความถี่ที่ตัด</b><span class="val" id="vRng">200–8000 Hz</span></div>
@@ -1605,6 +2026,19 @@ registerProcessor('vc-spectral', VC)`
         <div class="hint">ตัดได้เฉพาะเสียงที่อยู่ “ตรงกลาง” — เสียงก้อง/ประสานกว้างๆ จะเหลืออยู่บ้าง · ถ้าเปิด “แยกเสียง (Stem Studio)” ในคลิปเดียวกัน ให้ใช้ทีละตัว</div>
       </main>
     </div>
+    <div class="eqp" id="lvp">
+      <header class="top" id="lvD"><div class="brand"><span>🎪</span><b>แสดงสด</b><small>100 แบบ · จัดวง · กลอง · เพื่อนร่วมวง</small></div>
+        <div class="eqh"><label class="sw"><input type="checkbox" id="lvOn"><span></span></label><button class="icon" id="lvClose">✕</button></div></header>
+      <div class="eqb"><div class="lvt"><button class="tab" data-lt="mode">✨ 100 แบบ</button><button class="tab" data-lt="stage">🎭 จัดวง</button><button class="tab" data-lt="pad">🥁 ตีกลอง</button><button class="tab" data-lt="band">👥 เพื่อนร่วมวง</button></div>
+        <div id="lt_mode"><div class="chips" id="lvCat"></div><div class="lvg" id="lvGrid"></div><div class="hint" id="lvNo">ยังไม่มีแบบที่เก็บไว้ — เลือกแบบที่ชอบแล้วกด ☆</div>
+          <div class="lvf"><b id="lvCur"></b><button class="chip" id="lvFav"></button><button class="chip" id="lvNext">⏭ แบบถัดไป</button><button class="chip" id="lvRnd">🎲 สุ่ม</button><button class="chip" id="lvAb">👂 กดค้างฟังเสียงเดิม</button></div><div class="lv2" id="lvS1"></div></div>
+        <div id="lt_stage" hidden><canvas id="lvC"></canvas><div class="lvf"><span class="hint" style="flex:1">ลากนักดนตรีไปยืนตรงไหนก็ได้ ซ้าย-ขวา ใกล้-ไกล เสียงจะย้ายตาม</span><label class="sw"><input type="checkbox" id="lvSix"><span></span></label><span>แยกครบวง 6 คน</span><button class="chip" id="lvSeat0">↺ ที่เดิม</button></div></div>
+        <div id="lt_pad" hidden><div class="chips" id="lvKit"></div><div class="pads" id="lvPads"></div><div id="lvS3"></div></div>
+        <div id="lt_band" hidden><div class="lvf"><b id="lvBt"></b><label class="sw"><input type="checkbox" id="lvBandOn"><span></span></label></div><div class="chips" id="lvBands" style="margin:8px 0"></div>
+          <div class="lvf"><button class="chip" data-mul="0.5">½ ช้าลง</button><button class="chip" data-mul="1">ปกติ</button><button class="chip" data-mul="2">×2 เร็วขึ้น</button><button class="chip" id="lvShift"></button><span style="flex:1"></span><span>ปรบมือตอนจบเพลง</span><label class="sw"><input type="checkbox" id="lvCheer"><span></span></label></div>
+          <div id="lvS4"></div><div class="lvf" style="margin-top:6px"><span class="hint">เรียกคนดู:</span><button class="chip" data-fxs="applause">👏 ปรบมือ</button><button class="chip" data-fxs="cheer">🙌 เฮ!</button><button class="chip" data-fxs="hey">🗣 เฮ้</button><button class="chip" data-fxs="horn">📯 แตร</button></div></div>
+      </div>
+    </div>
     <div class="eqp" id="eqp">
       <header class="top" id="eqD"><div class="brand"><span>🎛</span><b>EQ 31 ย่าน</b><small>บูสเสียง · ปรับละเอียด</small></div>
         <div class="eqh"><label class="sw"><input type="checkbox" id="eqOn"><span></span></label><button class="icon" id="eqClose">✕</button></div></header>
@@ -1627,6 +2061,7 @@ registerProcessor('vc-spectral', VC)`
   $('hVer').textContent = 'v' + (api ? api.runtime.getManifest().version : window.__vcVer || '?') // รุ่นบนหัวแผง
   let shown = false
   if (!P.eq) P.eq = EQ0()
+  if (!P.live) P.live = LV0()
 
   function paintRange(r) { r.style.setProperty('--p', ((r.value - r.min) / (r.max - r.min) * 100) + '%') }
   function render() {
@@ -1670,7 +2105,7 @@ registerProcessor('vc-spectral', VC)`
     $('sV').textContent = !A.ctx ? 'ยังไม่ได้ต่อเสียง' : A.srcs.has(v) ? '🟢 ต่อเสียงคลิปแล้ว' : '⚪ ไม่พบวิดีโอ'
     const l = A.latency(); $('sLat').textContent = l != null ? `หน่วงเพิ่ม ≈ ${l} ms` : ''
   }
-  function change(save = true) { A.apply(); if (typeof aiGains === 'function') aiGains(); eqApply(); render(); if (save) store.save() }
+  function change(save = true) { A.apply(); if (typeof aiGains === 'function') aiGains(); eqApply(); lvApply(); render(); if (save) store.save() }
   function setLevel(v) { P.level = Math.max(0, Math.min(1, v)); P.mx[0] = P.mx[1] = P.level; change() }
   function cycle() { const lv = Math.round(P.level * 100); setLevel(lv === 0 ? 0.25 : lv === 25 ? 1 : 0) }
 
@@ -1720,7 +2155,7 @@ registerProcessor('vc-spectral', VC)`
   $('rT').oninput = (e) => { P.treble = +e.target.value; change() }
   root.querySelectorAll('.tab').forEach((t) => t.onclick = () => { P.tab = t.dataset.tab; change() })
   const ab = $('ab')
-  const abSet = (on) => { if (bypass === on) return; bypass = on; ab.classList.toggle('held', on); A.apply(); aiGains(); eqApply() }
+  const abSet = (on) => { if (bypass === on) return; bypass = on; ab.classList.toggle('held', on); A.apply(); aiGains(); eqApply(); lvApply() }
   ab.onpointerdown = () => abSet(true)
   ;['pointerup', 'pointerleave', 'pointercancel'].forEach((ev) => ab.addEventListener(ev, () => abSet(false)))
   $('close').onclick = () => show(false)
@@ -1761,7 +2196,7 @@ registerProcessor('vc-spectral', VC)`
 
   // ---------- ลูกเล่นหน้าตา (ไม่ยุ่งกับเสียง): ธีมสี · แสงตามเพลง · แถบทั้งเพลง · หน้าต่าง EQ ----------
   const THEMES = { teal: ['#2dd4bf', '#38bdf8'], rose: ['#fb3b6b', '#fb923c'], pink: ['#f472b6', '#c084fc'], violet: ['#a78bfa', '#60a5fa'], gold: ['#fbbf24', '#fb7185'], lime: ['#a3e635', '#2dd4bf'] }
-  let hue = 170, col = THEMES.teal, eqOpen = false, eqArm = false
+  let hue = 170, col = THEMES.teal, eqOpen = false, eqArm = false, lvOpen = false
   const hex = (h) => { const f = (n) => { const k = (n + h / 30) % 12; return Math.round(255 * (0.64 - 0.32 * Math.max(-1, Math.min(k - 3, 9 - k, 1)))).toString(16).padStart(2, '0') }; return '#' + f(0) + f(8) + f(4) }
   function paintTheme() {
     const w = root.querySelector('.wrap')
@@ -1781,7 +2216,9 @@ registerProcessor('vc-spectral', VC)`
     root.querySelectorAll('[data-vz]').forEach((b) => b.classList.toggle('on', b.dataset.vz === (P.viz || 'bars')))
     $('viz').hidden = fxLv() === 'off'
     root.querySelectorAll('.ts').forEach((b, i) => b.classList.toggle('on', solo.i === i))
-    renderEq(); paintMap(); kick()
+    renderEq(); renderLive(); paintMap(); kick()
+    root.querySelectorAll('[data-pw]').forEach((b) => b.classList.toggle('on', b.dataset.pw === P.power)); $('cC').checked = P.cache !== false
+    $('pwH').textContent = { fast: 'แยกทั้งเพลงรวดเดียว เครื่องอุ่นกว่า', auto: 'แยกเร็วช่วงแรก แล้วสลับพัก — แนะนำ', eco: 'แยกล่วงหน้าแค่ 2 นาทีแล้วพัก ข้ามเพลงบ่อยๆ ประหยัดที่สุด' }[P.power] || ''
   }
   // --- แถบทั้งเพลง + ช่องสถิติ ---
   function paintMap() {
@@ -1801,7 +2238,7 @@ registerProcessor('vc-spectral', VC)`
   // --- แสงตามเพลง: ~30 ภาพ/วิ เฉพาะตอนแผงเปิดและเพลงเล่น · เครื่องหน่วงเมื่อไหร่ลดแล้วปิดเอง ---
   const V = { raf: 0, last: 0, cost: 0, gap: 33, step: 30, bad: 0, bins: null, pk: new Float32Array(64), n: 0 }
   window.__vcFx = V
-  const fxRun = () => (shown || eqOpen) && fxLv() !== 'off' && !document.hidden && A.nodes && A.el && !A.el.paused
+  const fxRun = () => (shown || eqOpen || lvOpen) && fxLv() !== 'off' && !document.hidden && A.nodes && A.el && !A.el.paused
   function kick() { if (!V.raf && fxRun()) { V.last = 0; V.raf = requestAnimationFrame(frame) } }
   function fit(c) { const d = Math.min(2, devicePixelRatio || 1), w = Math.round(c.clientWidth * d), h = Math.round(c.clientHeight * d); if (c.width !== w || c.height !== h) { c.width = w; c.height = h } return [w, h] }
   function frame(now) {
@@ -1818,6 +2255,7 @@ registerProcessor('vc-spectral', VC)`
     const band = (lo, hi) => { let m = 0; for (let i = Math.max(1, Math.floor(lo / hz)), e = Math.max(i + 1, Math.ceil(hi / hz)); i < e && i < b.length; i++) if (b[i] > m) m = b[i]; return m / 255 }
     if (shown) { $('halo').style.opacity = (0.2 + 0.8 * Math.pow(band(40, 130), 3)).toFixed(2); drawViz(an, band) }
     if (eqOpen) drawEq(band)
+    if (lvOpen && lvTab === 'stage') drawStage(band)
     V.cost = V.cost * 0.95 + (performance.now() - t0) * 0.05
     V.bad = V.cost > 5 || V.gap > V.step * 2.5 ? V.bad + 1 : 0
     if (V.bad > 90) { V.bad = 0; V.gap = 33; if (V.step < 60) V.step = 66; else { P.fx = 'off'; $('fxH').textContent = 'เครื่องเริ่มหน่วง ระบบเลยปิดแสงให้เอง — กดเปิดใหม่ได้'; render() } }
@@ -1848,7 +2286,8 @@ registerProcessor('vc-spectral', VC)`
   $('fxH').textContent = FXH
   $('mini').onclick = () => { P.mini = !P.mini; render(); store.save() }
   setInterval(() => {
-    if (!shown && !eqOpen) return
+    if (!shown && !eqOpen && !lvOpen) return
+    if (lvOpen) lvInfo()
     if (P.theme === 'rainbow' && fxLv() !== 'off') { hue = (hue + 9) % 360; paintTheme() }
     paintMap(); if (eqOpen) eqMeter(); kick()
   }, 1000)
@@ -1895,7 +2334,7 @@ registerProcessor('vc-spectral', VC)`
   $('eqSave').onclick = () => { eqArm = !eqArm; renderEq() }
   $('eqReset').onclick = () => { const { my, on } = P.eq; P.eq = { ...EQ0(), my, on }; eqChange() }
   for (const id of ['eqOn', 'eqOn2']) $(id).onchange = (e) => eqPower(e.target.checked)
-  const eqShow = (on) => { eqOpen = on; $('eqp').classList.toggle('show', on); renderEq(); kick() }
+  const eqShow = (on) => { eqOpen = on; if (on && lvOpen) lvShow(false); $('eqp').classList.toggle('show', on); renderEq(); kick() }
   $('eqBtn').onclick = () => eqShow(!eqOpen); $('eqClose').onclick = () => eqShow(false)
   function renderEq() {
     const E = P.eq
@@ -1949,7 +2388,105 @@ registerProcessor('vc-spectral', VC)`
   $('eqD').onpointerup = $('eqD').onpointercancel = () => { ew = null }
   addEventListener('resize', () => { if (eqOpen) renderEq() })
 
-  store.load().then(() => { P.eq = Object.assign(EQ0(), P.eq || {}); if (!Array.isArray(P.eq.g) || P.eq.g.length !== 31) P.eq.g = EQ0().g; V.step = P.fx === 'lite' ? 66 : 30; render(); if (P.open) show(true); place() })
+  // ---------- หน้าต่าง "แสดงสด": 100 แบบ · จัดวง · แผ่นกลอง · เพื่อนร่วมวง ----------
+  let lvTab = 'mode', lvDrag = null
+  const mkb = (cls, text, fn) => { const b = document.createElement('button'); b.className = cls; b.textContent = text; b.onclick = fn; return b }
+  const lvChange = () => { lvApply(); renderLive(); store.save() }
+  async function lvPower(on) {
+    P.live.on = on
+    if (on && !MODE[P.live.name]) P.live.name = 'singer0'
+    const v = on && lvSp().v
+    if (on && !P.on) { P.on = true; setLevel(1); try { await A.start() } catch { /* ดูข้อความในแผง */ } change() } // เริ่มด้วยเพลงเต็ม
+    else if (v && P.level < 0.3) setLevel(1) // แบบที่เน้นนักร้อง ต้องมีเสียงร้อง
+    lvChange()
+  }
+  const lvPick = (id) => { P.live.name = id; if (lvSp().bd) { P.live.band = ''; P.live.bandOn = true } lvPower(true) }
+  const ids = Object.keys(MODE)
+  for (const [c, [name, list]] of [...Object.entries(MODES), ['fav', ['⭐ ที่ชอบ', []]]]) { const b = mkb('chip', name + (list.length ? ' ' + list.length : ''), () => { P.live.cat = c; renderLive(); store.save() }); b.dataset.lc = c; $('lvCat').appendChild(b) }
+  for (const id of ids) { const b = mkb('lm', '', () => lvPick(id)), [e, ...w] = MODE[id].name.split(' '), i = document.createElement('i'), t = document.createElement('span'); i.textContent = e; t.textContent = w.join(' '); b.append(i, t); b.dataset.lm = id; $('lvGrid').appendChild(b) }
+  root.querySelectorAll('[data-lt]').forEach((b) => b.onclick = () => { lvTab = b.dataset.lt; renderLive(); kick(); if (lvTab === 'pad') padWarm() })
+  $('lvRnd').onclick = () => lvPick(ids[Math.floor(Math.random() * ids.length)])
+  $('lvNext').onclick = () => lvPick(ids[(ids.indexOf(P.live.name) + 1) % ids.length])
+  $('lvFav').onclick = () => { const f = P.live.fav, i = f.indexOf(P.live.name); if (i < 0) f.push(P.live.name); else f.splice(i, 1); renderLive(); store.save() }
+  const lvAB = (on) => { abSet(on); $('lvAb').classList.toggle('held', on) }
+  $('lvAb').onpointerdown = () => lvAB(true); ['pointerup', 'pointerleave', 'pointercancel'].forEach((e) => $('lvAb').addEventListener(e, () => lvAB(false)))
+  const sld = (box, key, name, lo, hi, st) => { const d = document.createElement('div'), l = document.createElement('label'), v = document.createElement('span'), r = document.createElement('input'); d.className = 'eqs lvs'; l.textContent = name; v.className = 'val'; r.type = 'range'; Object.assign(r, { min: lo, max: hi, step: st }); let tm = 0; r.oninput = () => { P.live[key] = +r.value; d.paint(); clearTimeout(tm); tm = setTimeout(lvChange, 90) }; d.append(l, v, r); d.paint = () => { r.value = P.live[key]; paintRange(r); v.textContent = P.live[key] + '%' }; $(box).appendChild(d) }
+  sld('lvS1', 'amt', '🎚 ความเข้มของแบบนี้', 10, 150, 5); sld('lvS1', 'crowd', '🌧 เสียงบรรยากาศ / คนดู', 0, 200, 5)
+  sld('lvS4', 'bandVol', '🔊 ความดังเพื่อนร่วมวง', 0, 150, 5); sld('lvS3', 'padVol', '🔊 ความดังแผ่นกลอง', 10, 150, 5)
+  for (const [k, [n]] of Object.entries(KITS)) { const b = mkb('chip', n, () => { P.live.kit = k; renderLive(); store.save() }); b.dataset.kit = k; $('lvKit').appendChild(b) }
+  const padWarm = () => { try { if (!A.ctx) A.build() } catch { return } sndWarm(A.ctx, [...PADS.map((p) => p[0]), ...Object.values(KITS).flatMap((k) => Object.values(k[1]))]) }
+  const KEYS = 'QWERTYUIASDFGHJKZXCVBNM,'
+  function pad(id, vel) { padHit(id, vel); const b = root.querySelector(`[data-pad="${id}"]`); b.classList.add('hit'); clearTimeout(b.tm); b.tm = setTimeout(() => b.classList.remove('hit'), 110) }
+  PADS.forEach(([id, n], i) => {
+    const b = document.createElement('button'), [e, ...w] = n.split(' '), x = document.createElement('i'), s = document.createElement('span'); b.className = 'pad'; b.dataset.pad = id; x.textContent = e; s.textContent = w.join(' '); b.append(x, s)
+    if (!('ontouchstart' in window)) { const k = document.createElement('small'); k.textContent = KEYS[i]; b.append(k) }
+    b.style.setProperty('--h', i * 15); b.addEventListener('pointerdown', (ev) => { ev.preventDefault(); pad(id) })
+    $('lvPads').appendChild(b)
+  })
+  window.addEventListener('keydown', (e) => { // คอม: ตีกลองด้วยแป้นพิมพ์ เฉพาะตอนเปิดหน้ากลอง
+    const t = e.target || {}
+    if (!lvOpen || lvTab !== 'pad' || e.ctrlKey || e.altKey || e.metaKey || /^(INPUT|TEXTAREA)$/.test(t.tagName) || t.isContentEditable) return
+    const i = KEYS.indexOf((e.code || '').startsWith('Key') ? e.code[3] : e.key); if (i < 0) return
+    e.preventDefault(); e.stopImmediatePropagation(); if (!e.repeat) pad(PADS[i][0])
+  }, true)
+  for (const [k, n] of [['', '🎯 ตามแบบที่เลือก'], ...Object.entries(BANDS).map(([k, b]) => [k, b[0]])]) { const b = mkb('chip', n, () => { P.live.band = k; P.live.bandOn = true; if (!P.live.on) { if (!P.live.name) P.live.name = 'stage1'; lvPower(true) } else lvChange() }); b.dataset.bd = k; $('lvBands').appendChild(b) }
+  $('lvBandOn').onchange = (e) => { P.live.bandOn = e.target.checked; lvChange() }
+  $('lvCheer').onchange = (e) => { P.live.cheer = e.target.checked; lvChange() }
+  root.querySelectorAll('[data-mul]').forEach((b) => b.onclick = () => { P.live.mul = +b.dataset.mul; lvChange() })
+  $('lvShift').onclick = () => { P.live.shift = (P.live.shift + 1) % 4; lvChange() }
+  root.querySelectorAll('[data-fxs]').forEach((b) => b.onclick = () => padHit(b.dataset.fxs, 0.7))
+  $('lvSix').onchange = (e) => { P.six = e.target.checked; LA.slow6 = false; if (P.six) P.mx[0] = P.level; change(); renderLive() }
+  $('lvSeat0').onclick = () => { P.live.pos = {}; lvApply(true); renderLive(); store.save() }
+  // --- เวที: ลากนักดนตรีไปยืนตรงไหนก็ได้ เสียงย้ายตาม ---
+  const WHO = { v: ['🎤', 'นักร้อง'], b: ['👥', 'ประสาน'], d: ['🥁', 'กลอง'], s: ['🎸', 'เบส'], p: ['🎹', 'เปียโน'], o: ['🎻', 'กีตาร์/อื่นๆ'], m: ['🎶', 'วงดนตรี'] }
+  const who = () => sixOn() ? ['d', 'p', 'o', 's', 'b', 'v'] : ['m', 'v']
+  const seat = (id) => P.live.pos[id] || SEAT[id]
+  const sXY = (id, W, H) => { const [x, y] = seat(id), d = 1 - y * 0.42; return [W / 2 + x * W * 0.43 * d, H * (0.78 - y * 0.5), d] }
+  function drawStage(band) {
+    const c = $('lvC'), [W, H] = fit(c); if (!W) return
+    const x = c.getContext('2d'), z = W / Math.max(1, c.clientWidth); x.clearRect(0, 0, W, H)
+    const bass = band ? Math.pow(band(40, 130), 2) : 0.3, hi = band ? Math.pow(band(2000, 7000), 1.5) : 0.2
+    x.fillStyle = col[0] + '18'; x.beginPath(); x.moveTo(W * 0.24, H * 0.26); x.lineTo(W * 0.76, H * 0.26); x.lineTo(W * 0.98, H * 0.92); x.lineTo(W * 0.02, H * 0.92); x.fill()
+    if (P.live.on) for (let i = 0; i < 5; i++) { const px = W * (0.14 + 0.18 * i), tx = W * (0.5 + 0.42 * Math.sin((V.n || 0) / 40 + i * 1.9)), a = Math.round((0.06 + 0.3 * (i % 2 ? bass : hi)) * 255).toString(16).padStart(2, '0'), g = x.createLinearGradient(0, 0, 0, H * 0.9); g.addColorStop(0, col[i % 2] + a); g.addColorStop(1, col[i % 2] + '00'); x.fillStyle = g; x.beginPath(); x.moveTo(px, 0); x.lineTo(tx + W * 0.09, H * 0.92); x.lineTo(tx - W * 0.09, H * 0.92); x.fill() }
+    x.textAlign = 'center'; x.textBaseline = 'middle'
+    for (const id of who()) { const [X, Y, d] = sXY(id, W, H), r = (21 + bass * 5) * d * z; x.fillStyle = '#0b1220cc'; x.strokeStyle = lvDrag === id ? '#fff' : col[0]; x.lineWidth = 2 * z; x.beginPath(); x.arc(X, Y, r, 0, 7); x.fill(); x.stroke(); x.fillStyle = '#fff'; x.font = `${22 * d * z}px system-ui`; x.fillText(WHO[id][0], X, Y + z); x.fillStyle = '#c9d4ea'; x.font = `600 ${11 * z}px system-ui`; x.fillText(WHO[id][1], X, Y + r + 9 * z) }
+    x.fillStyle = '#8c9ab3'; x.font = `${11 * z}px system-ui`; x.fillText('🎧 คุณนั่งตรงนี้', W / 2, H * 0.965)
+  }
+  const lAt = (e) => { const r = $('lvC').getBoundingClientRect(), y = Math.max(0, Math.min(1, (0.78 - (e.clientY - r.top) / r.height) / 0.5)), x = Math.max(-1, Math.min(1, ((e.clientX - r.left) / r.width - 0.5) / 0.43 / (1 - y * 0.42))); return r.width ? [+x.toFixed(2), +y.toFixed(2)] : null }
+  $('lvC').onpointerdown = (e) => { const r = $('lvC').getBoundingClientRect(), X = e.clientX - r.left, Y = e.clientY - r.top; let b = 46; lvDrag = null; for (const id of who()) { const [a, y] = sXY(id, r.width, r.height), d = Math.hypot(a - X, y - Y); if (d < b) { b = d; lvDrag = id } } if (lvDrag) try { $('lvC').setPointerCapture(e.pointerId) } catch { /* ไม่เป็นไร */ } }
+  $('lvC').onpointermove = (e) => { if (!lvDrag) return; const p = lAt(e); if (!p) return; P.live.pos[lvDrag] = p; if (LV.g && LV.g.seat[lvDrag]) LV.g.seat[lvDrag](p[0], p[1]); if (!V.raf) drawStage(null) }
+  $('lvC').onpointerup = $('lvC').onpointercancel = () => { if (lvDrag) { lvDrag = null; if (!P.live.on) lvPower(true); else store.save(); drawStage(null) } }
+  const lvShow = (on) => { lvOpen = on; if (on && eqOpen) eqShow(false); $('lvp').classList.toggle('show', on); renderLive(); kick() }
+  $('lvBtn').onclick = () => lvShow(!lvOpen); $('lvClose').onclick = () => lvShow(false)
+  for (const id of ['lvOn', 'lvOn2']) $(id).onchange = (e) => lvPower(e.target.checked)
+  function renderLive() {
+    const L = P.live, m = MODE[L.name]
+    $('lvOn').checked = $('lvOn2').checked = !!L.on; $('lvN').textContent = L.on && m ? m.name : 'ปิด'
+    if (!lvOpen) return
+    root.querySelectorAll('[data-lt]').forEach((b) => b.classList.toggle('on', b.dataset.lt === lvTab))
+    for (const t of ['mode', 'stage', 'pad', 'band']) $('lt_' + t).hidden = t !== lvTab
+    root.querySelectorAll('[data-lc]').forEach((b) => b.classList.toggle('on', b.dataset.lc === L.cat))
+    root.querySelectorAll('[data-lm]').forEach((b) => { const id = b.dataset.lm; b.classList.toggle('on', L.on && id === L.name); b.hidden = L.cat === 'fav' ? !L.fav.includes(id) : MODE[id].cat !== L.cat })
+    $('lvNo').hidden = L.cat !== 'fav' || L.fav.length > 0
+    $('lvCur').textContent = m ? m.name : 'ยังไม่ได้เลือก'; $('lvFav').textContent = L.fav.includes(L.name) ? '⭐ ชอบแล้ว' : '☆ เก็บที่ชอบ'
+    root.querySelectorAll('.lvs').forEach((d) => d.paint())
+    root.querySelectorAll('[data-kit]').forEach((b) => b.classList.toggle('on', b.dataset.kit === L.kit)); root.querySelectorAll('[data-bd]').forEach((b) => b.classList.toggle('on', b.dataset.bd === L.band)); root.querySelectorAll('[data-mul]').forEach((b) => b.classList.toggle('on', +b.dataset.mul === L.mul))
+    $('lvBandOn').checked = L.bandOn; $('lvCheer').checked = L.cheer; $('lvSix').checked = !!P.six
+    $('lvShift').textContent = '⏭ เลื่อนจังหวะ' + (L.shift ? ' +' + L.shift : ''); lvInfo(); if (lvTab === 'stage') drawStage(null)
+  }
+  function lvInfo() {
+    const b = bandId()
+    $('lvBt').textContent = !b ? 'ยังไม่มีเพื่อนร่วมวง — เลือกด้านล่างได้เลย' : !P.live.on ? 'ปิดอยู่' : api ? 'เพื่อนร่วมวงใช้ได้เฉพาะรุ่น iPad' : LV.err ? '⚠ ' + LV.err : BT.bpm && BT.map === AIX.pages ? `🥁 จับจังหวะได้ ${Math.round(BT.bpm * P.live.mul)} ครั้ง/นาที · ${BT.conf > 1.6 ? 'ชัด' : 'เพลงนี้จังหวะไม่ชัด อาจคลาดบ้าง'}` : '⏳ กำลังฟังจังหวะเพลง…'
+  }
+  let lw = null
+  $('lvD').onpointerdown = (e) => { if (e.target.closest('button,label')) return; const r = $('lvp').getBoundingClientRect(); lw = [e.clientX - r.left, e.clientY - r.top]; $('lvD').setPointerCapture(e.pointerId) }
+  $('lvD').onpointermove = (e) => { if (lw) Object.assign($('lvp').style, { left: Math.max(0, Math.min(innerWidth - 120, e.clientX - lw[0])) + 'px', top: Math.max(0, Math.min(innerHeight - 40, e.clientY - lw[1])) + 'px', bottom: 'auto', transform: 'none' }) }
+  $('lvD').onpointerup = $('lvD').onpointercancel = () => { lw = null }
+  // --- พลังงาน ---
+  root.querySelectorAll('[data-pw]').forEach((b) => b.onclick = () => { P.power = b.dataset.pw; LA.restTill = 0; LA.hold = false; render(); store.save() })
+  $('cC').onchange = (e) => { P.cache = e.target.checked; store.save() }
+  $('cClr').onclick = async () => { const d = await caDb(); if (d) { try { await caTrim(d, 0); CA.key = ''; $('cClr').textContent = '✓ ล้างแล้ว'; setTimeout(() => { $('cClr').textContent = '🗑 ล้างที่จำไว้' }, 1500) } catch { /* ไม่เป็นไร */ } } }
+  store.load().then(() => { P.live = Object.assign(LV0(), P.live || {}); P.live.on = false; P.eq = Object.assign(EQ0(), P.eq || {}); if (!Array.isArray(P.eq.g) || P.eq.g.length !== 31) P.eq.g = EQ0().g; V.step = P.fx === 'lite' ? 66 : 30; render(); if (P.open) show(true); place() })
 })()
 
 }) }
