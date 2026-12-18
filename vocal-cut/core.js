@@ -1906,6 +1906,7 @@ registerProcessor('vc-spectral', VC)`
   .pad { position: relative; height: 78px; border-radius: 14px; border: 1px solid hsl(var(--h) 70% 55% / .5); background: linear-gradient(160deg,hsl(var(--h) 60% 30% / .55),#0a101c); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; font-size: 11px; user-select: none; -webkit-user-select: none; touch-action: none; padding: 2px; }
   .pad i { font-style: normal; font-size: 22px; } .pad small { position: absolute; right: 6px; top: 4px; color: var(--mute); font-size: 9.5px; } .pad.hit { transform: scale(.93); background: hsl(var(--h) 85% 55%); box-shadow: 0 0 22px hsl(var(--h) 85% 55% / .7); }
   @media (max-width: 680px) { .pads { grid-template-columns: repeat(4,1fr); } .pad { height: 62px; } .lv2 { grid-template-columns: minmax(0,1fr); } }
+  .news { display: block; bottom: auto; left: 50%; top: 70px; transform: translateX(-50%); max-width: 92vw; border-color: var(--teal); font-size: 14px; padding: 11px 18px; }
   [hidden] { display: none !important; }
   `
   const HTML = `
@@ -2468,7 +2469,13 @@ registerProcessor('vc-spectral', VC)`
   root.querySelectorAll('[data-pw]').forEach((b) => b.onclick = () => { P.power = b.dataset.pw; LA.restTill = 0; LA.hold = false; render(); store.save() })
   $('cC').onchange = (e) => { P.cache = e.target.checked; store.save() }
   $('cClr').onclick = async () => { const d = await caDb(); if (d) { try { await caTrim(d, 0); CA.key = ''; $('cClr').textContent = '✓ ล้างแล้ว'; setTimeout(() => { $('cClr').textContent = '🗑 ล้างที่จำไว้' }, 1500) } catch { /* ไม่เป็นไร */ } } }
-  store.load().then(() => { P.live = Object.assign(LV0(), P.live || {}); P.live.on = false; P.eq = Object.assign(EQ0(), P.eq || {}); if (!Array.isArray(P.eq.g) || P.eq.g.length !== 31) P.eq.g = EQ0().g; V.step = P.fx === 'lite' ? 66 : 30; render(); if (P.open) show(true); place() })
+  // --- แจ้งบน iPad ครั้งเดียวเมื่อขึ้นรุ่นใหม่ ---
+  function newsShow() {
+    try { if (api || localStorage.vcNews === window.__vcVer) return; localStorage.vcNews = window.__vcVer } catch { return }
+    const b = mkb('launch news', '🎉 Vocal Cut ' + window.__vcVer + ' เสร็จแล้ว! แสดงสด 100 แบบ · ตีกลอง · เพื่อนร่วมวง — แตะเพื่อลอง', () => { b.remove(); show(true); lvShow(true) })
+    b.id = 'news'; root.querySelector('.wrap').appendChild(b); setTimeout(() => b.remove(), 20000)
+  }
+  store.load().then(() => { P.live = Object.assign(LV0(), P.live || {}); P.live.on = false; P.eq = Object.assign(EQ0(), P.eq || {}); if (!Array.isArray(P.eq.g) || P.eq.g.length !== 31) P.eq.g = EQ0().g; V.step = P.fx === 'lite' ? 66 : 30; render(); if (P.open) show(true); place(); newsShow() })
 })()
 
 }) }
