@@ -1,8 +1,8 @@
-//VC-CORE 2.2.0
+//VC-CORE 2.3.0
 ;(() => {
 if (window.top !== window || window.__vcUS) return
 window.__vcUS = true
-window.__vcVer = "2.2.0"
+window.__vcVer = "2.3.0"
 const vcBad = (e) => { // เริ่มไม่สำเร็จ → บอกบนจอ จะได้รู้ว่าติดตรงไหน
   const d = document.createElement('div')
   d.textContent = '⚠ Vocal Cut ' + window.__vcVer + ': ' + (e && e.message || e)
@@ -489,7 +489,7 @@ const vcGo = () => { if (vcGone || !document.body) return; vcGone = true; clearI
   if (window.__vocalCut) return
   window.__vocalCut = true
   const api = null
-  const P = { on: false, level: 0, bass_keep: true, cutoff: 150, treble_keep: true, treble: 9000, mode: api ? 'ai' : 't300', strength: 1, res: 'normal', mono: false, gain_db: 0, auto: true, tab: 'cut', open: false }
+  const P = { on: false, level: 0, bass_keep: true, cutoff: 150, treble_keep: true, treble: 9000, mode: 'ai', strength: 1, res: 'normal', mono: false, gain_db: 0, auto: true, tab: 'cut', open: false }
   let bypass = false
 
   // ---------- เก็บค่า ----------
@@ -498,6 +498,7 @@ const vcGo = () => { if (vcGone || !document.body) return; vcGone = true; clearI
       try {
         const r = api ? await api.storage.local.get('vc') : { vc: JSON.parse(localStorage.vcExt || 'null') }
         if (r && r.vc) Object.assign(P, r.vc)
+        if (!api && !P.aiDef) { P.mode = 'ai'; P.aiDef = 1 } // รุ่น 2.3: iPad มี AI ตัวเบาแล้ว → เปิดเป็นค่าเริ่มต้นครั้งเดียว
       } catch { /* ใช้ค่าเริ่มต้น */ }
       P.on = false // ต้องกดเปิดเองทุกครั้ง (Chrome ไม่ให้เปิดเสียงก่อนผู้ใช้คลิก)
     },
@@ -730,7 +731,7 @@ registerProcessor('vc-spectral', VC)`
   const AIX = {
     B: 5, M: 1, R: 48000,
     server: null, pingAt: 0, mods: null, ms: null, dur: 0,
-    pages: new Map(), blocks: new Map(), streams: new Map(), inflight: 0,
+    pages: new Map(), blocks: new Map(), ai: new Map(), streams: new Map(), inflight: 0,
     nodes: new Map(), anchor: null, gV: null, gM: null, cover: false, err: '', done: 0, listening: false,
   }
   window.__vcAI = AIX; window.__vcA = A // ใช้ตรวจในโลกแยกของส่วนเสริม (หน้า YouTube มองไม่เห็น)
@@ -809,7 +810,7 @@ registerProcessor('vc-spectral', VC)`
         AIX.streams.set(sbId, st)
       } else if (/webm/i.test(s.mime) && /opus/i.test(s.mime) && AIX.mods && AIX.mods.WebmDemuxer) {
         if (typeof AudioDecoder === 'undefined') { AIX.err = 'เครื่องนี้ถอดเสียง Opus ไม่ได้ (ต้อง iPadOS 26 ขึ้นไป)'; return }
-        if (AIX.R !== 48000) { AIX.R = 48000; AIX.pages.clear(); AIX.blocks.clear() } // Opus ถอดออกมาเป็น 48 kHz เสมอ
+        if (AIX.R !== 48000) { AIX.R = 48000; AIX.pages.clear(); AIX.blocks.clear(); AIX.ai = new Map() } // Opus ถอดออกมาเป็น 48 kHz เสมอ
         st = { demux: new AIX.mods.WebmDemuxer(), dec: null, cfg: null, configured: false }
         const me = st
         st.dec = new AIX.mods.OpusDecoder((ts, planes) => { if (AIX.streams.get(sbId) === me) aiWrite(ts, planes) }, (e) => { AIX.err = 'ถอดเสียง Opus ไม่ได้: ' + (e && e.message || e) })
@@ -820,7 +821,7 @@ registerProcessor('vc-spectral', VC)`
       if (it.abort) { st.demux.buf = new Uint8Array(0); return }
       const r = st.demux.push(it.data)
       if (r.config) {
-        if (AIX.R !== r.config.sampleRate) { AIX.R = r.config.sampleRate; AIX.pages.clear(); AIX.blocks.clear() }
+        if (AIX.R !== r.config.sampleRate) { AIX.R = r.config.sampleRate; AIX.pages.clear(); AIX.blocks.clear(); AIX.ai = new Map() }
         st.cfg = r.config; st.last = null
         try { st.fresh() } catch (e) { AIX.err = 'ถอดเสียงไม่ได้: ' + (e.message || e); return }
       }
@@ -872,7 +873,7 @@ registerProcessor('vc-spectral', VC)`
       const old = AIX.cache.get(ms)
       aiStop(); AIX.ms = ms; AIX.err = ''
       for (const st of (old ? old.streams : AIX.streams).values()) { try { st.dec && st.dec.close() } catch { /* ไม่เป็นไร */ } }
-      AIX.pages = old ? old.pages : new Map(); AIX.blocks = old ? old.blocks : new Map(); AIX.streams = new Map()
+      AIX.pages = old ? old.pages : new Map(); AIX.blocks = old ? old.blocks : new Map(); AIX.streams = new Map(); AIX.ai = new Map()
       if (old) AIX.cache.delete(ms)
       for (const [sb, s] of cap.streams) if (s.ms === ms) for (const it of s.items) aiFeed(sb, s, it) // ย้อนป้อนที่โหลดมาแล้ว (รวมช่วงที่โหลดระหว่างโฆษณา)
       while (AIX.cache.size > (api ? 1 : 0)) AIX.cache.delete(AIX.cache.keys().next().value) // เก็บคลิปก่อนหน้าไว้ 1 คลิป
@@ -909,6 +910,85 @@ registerProcessor('vc-spectral', VC)`
     const bm = A.ctx.createBuffer(2, m, AIX.R); bm.copyToChannel(L, 0); bm.copyToChannel(R, 1)
     AIX.blocks.set(k, { st: 'ok', m: bm, v: null }); AIX.done++
   }
+  // ---- iPad: AI ตัวเบาในเครื่อง (หน้าย่อยที่ซ่อนอยู่ + worker บนซีพียู) ----
+  const LA = { BASE: window.__vcAiBase || 'https://pofos009-cloud.github.io/stem-studio-ipad/vocal-cut/ai/', fr: null, ready: false, err: '', prog: 0, id: 0, wait: new Map(), tail: new Map(), busy: 0, tries: 0, ms: 0 }
+  window.__vcLA = LA
+  const laOn = () => !api && P.mode === 'ai'
+  function laFail(msg) {
+    LA.err = msg; LA.ready = false; LA.errAt = Date.now()
+    for (const w of LA.wait.values()) w.no(new Error(msg))
+    LA.wait.clear()
+    if (LA.fr) { LA.fr.remove(); LA.fr = null }
+  }
+  function laStart() {
+    if (LA.fr) {
+      if (!LA.ready && Date.now() - LA.seen > 120000) laFail('โหลด AI ไม่สำเร็จ (เน็ตช้าหรือหลุด)')
+      return
+    }
+    if (LA.err && (LA.tries > 3 || Date.now() - LA.errAt < 5000 * LA.tries)) return
+    LA.tries++; LA.err = ''; LA.prog = 0; LA.seen = Date.now()
+    const f = (LA.fr = document.createElement('iframe')), org = new URL(LA.BASE).origin
+    f.style.cssText = 'position:fixed;left:0;bottom:0;width:2px;height:2px;border:0;opacity:.01;pointer-events:none;z-index:-1'
+    f.setAttribute('aria-hidden', 'true'); f.tabIndex = -1
+    f.onload = () => { try { f.contentWindow.postMessage({ __vcaiq: 1, t: 'hi' }, org) } catch { /* รอ timeout */ } }
+    f.src = LA.BASE + 'ai.html?v=' + (window.__vcVer || '')
+    document.documentElement.appendChild(f)
+  }
+  if (!api) window.addEventListener('message', (e) => {
+    const m = e.data
+    if (!LA.fr || e.source !== LA.fr.contentWindow || !m || m.__vcai !== 1) return
+    LA.seen = Date.now()
+    if (m.t === 'prog') LA.prog = m.p
+    else if (m.t === 'ready') { LA.ready = true; LA.err = ''; LA.tries = 0 }
+    else if (m.t === 'err') laFail(m.s)
+    else { const w = LA.wait.get(m.id); LA.wait.delete(m.id); if (w) m.t === 'out' ? w.ok(m) : w.no(new Error(m.s)) }
+  })
+  const laAsk = (L, R, rate) => new Promise((ok, no) => {
+    const id = ++LA.id
+    LA.wait.set(id, { ok, no })
+    LA.fr.contentWindow.postMessage({ __vcaiq: 1, t: 'sep', id, rate, L, R }, new URL(LA.BASE).origin, [L.buffer, R.buffer])
+    setTimeout(() => { if (LA.wait.has(id)) laFail('AI ไม่ตอบ — กำลังเปิดใหม่') }, 30000)
+  })
+  // แยก n ท่อน (1 หรือ 2) ในรอบเดียว — โมเดลรับได้รอบละ ~11.8 วิ เท่ากันเสมอ แยกคู่จึงเปลืองเครื่องน้อยกว่าครึ่ง
+  async function laRequest(k, n, pre) {
+    const B = AIX.B, R = AIX.R, dur = AIX.dur, map = AIX.ai, a = k * B, end = Math.min(dur, (k + n) * B), w0 = Math.max(0, a - pre), w1 = Math.min(dur, end + 0.7)
+    const blks = []
+    for (let i = 0; i < n; i++) { const b = { st: 'pend' }; map.set(k + i, b); blks.push(b) }
+    LA.busy++
+    try {
+      const [L, Rr] = aiRead(w0, w1), mL = L.slice(), mR = Rr.slice()
+      const r = await laAsk(L, Rr, R)
+      LA.ms = r.ms; LA.runs = (LA.runs || 0) + 1
+      if (AIX.ai !== map || AIX.R !== R) return
+      const X = Math.round(0.04 * R), old = LA.tail.get(k), oa = Math.round((a - w0) * R)
+      if (old && old.map === map) for (let i = 0; i < old.L.length; i++) { const w = i / X; r.L[oa + i] = old.L[i] * (1 - w) + r.L[oa + i] * w; r.R[oa + i] = old.R[i] * (1 - w) + r.R[oa + i] * w } // ไล่รอยต่อระหว่างรอบ 40 ms
+      const oe = Math.round((end - w0) * R)
+      if (oe + X <= r.L.length) { LA.tail.set(k + n, { map, L: r.L.slice(oe, oe + X), R: r.R.slice(oe, oe + X) }); while (LA.tail.size > 8) LA.tail.delete(LA.tail.keys().next().value) }
+      for (let i = 0; i < n; i++) {
+        const b = blks[i], o = Math.round(((k + i) * B - w0) * R), len = Math.min(Math.round(Math.min(B, dur - (k + i) * B) * R), mL.length - o)
+        if (map.get(k + i) !== b || len <= 0) continue
+        const bv = A.ctx.createBuffer(2, len, R), bm = A.ctx.createBuffer(2, len, R)
+        ;[[r.L, mL, 0], [r.R, mR, 1]].forEach(([voc, mix, c]) => { const v = bv.getChannelData(c), m = bm.getChannelData(c); for (let j = 0; j < len; j++) { v[j] = voc[o + j]; m[j] = mix[o + j] - voc[o + j] } })
+        b.v = bv; b.m = bm; b.st = 'ok'
+      }
+      LA.runErr = ''
+    } catch (e) {
+      LA.runErr = String(e.message || e)
+      blks.forEach((b) => { b.st = 'err'; b.at = Date.now() })
+    } finally { LA.busy-- }
+  }
+  function laTick(k0) {
+    laStart()
+    if (!LA.ready || LA.busy) return
+    const B = AIX.B, dur = AIX.dur, need = (k) => { const b = AIX.ai.get(k); return k * B < dur && (!b || (b.st === 'err' && Date.now() - b.at > 3000)) }
+    for (let k = k0; k <= k0 + 3 && k * B < dur; k++) {
+      if (!need(k)) continue
+      const cov = (n, pre) => aiCovered(Math.max(0, k * B - pre), Math.min(dur, (k + n) * B + 0.7))
+      if (need(k + 1)) { if (cov(2, 0.7)) laRequest(k, 2, 0.7); else if (cov(2, 0)) laRequest(k, 2, 0); else if (k <= k0 + 1 && cov(1, 0)) laRequest(k, 1, cov(1, 5) ? 5 : 0) }
+      else if (cov(1, 0)) laRequest(k, 1, cov(1, 5) ? 5 : 0)
+      return
+    }
+  }
   // ---- เล่นให้ตรงกับภาพ ----
   function aiStop() {
     for (const ns of AIX.nodes.values()) ns.forEach((s) => { try { s.stop() } catch { /* ไม่เป็นไร */ } })
@@ -920,10 +1000,12 @@ registerProcessor('vc-spectral', VC)`
     const vol = v ? (v.muted && !AIX.weMuted ? 0 : v.volume) : 1 // (iPad ไม่แตะปุ่มเสียงของ YouTube — ปิดเสียงต้นฉบับด้วย elG แทน) // ตามระดับเสียงของ YouTube (แถบเสียง + ปรับความดังอัตโนมัติ) เหมือนเสียงคลิปจริง
     AIX.gV.gain.setTargetAtTime((bypass ? 1 : P.level) * vol, t, 0.01)
     AIX.gM.gain.setTargetAtTime(vol, t, 0.01)
+    if (AIX.gA) AIX.gA.gain.setTargetAtTime(vol, t, 0.01)
   }
   function aiSetCover(c) {
     if (!c && AIX.weMuted) { AIX.weMuted = false; if (A.el) A.el.muted = false }
     if (AIX.cover === c && A.nodes) return
+    if (!c) A.laPlay = false
     AIX.cover = c; A.aiCover = !api ? false : c
     if (A.nodes && !api) { A.nodes.elG.gain.setTargetAtTime(c ? 0 : 1, A.ctx.currentTime, 0.008); return } // iPad: เสียงจากตัววิดีโอปิด ใช้เสียงที่ดักมาแทน
     if (A.nodes) A.nodes.mix.gain.setTargetAtTime(c ? 0 : 1, A.ctx.currentTime, 0.008) // เสียงจากวิดีโอ (สำรองแบบ T300) ปิดเมื่อ AI มีท่อนนี้
@@ -935,14 +1017,15 @@ registerProcessor('vc-spectral', VC)`
     if (!v || (api && !AIX.server)) { aiStop(); aiSetCover(false); return }
     if (document.querySelector('#movie_player.ad-showing, #movie_player.ad-interrupting')) { aiStop(); aiSetCover(false); return } // โฆษณา: ไม่แยก ไม่ทิ้งงานของเพลง
     if (!(await aiEnsure(v))) { aiStop(); aiSetCover(false); return }
-    if (!AIX.gV) { AIX.gV = A.ctx.createGain(); AIX.gM = A.ctx.createGain(); const to = api ? A.nodes.lim : A.nodes.inp; AIX.gV.connect(to); AIX.gM.connect(to) } // iPad: เสียงที่ดักมาเข้าตัวตัด T300
+    if (!AIX.gV) { AIX.gV = A.ctx.createGain(); AIX.gM = A.ctx.createGain(); const to = api ? A.nodes.lim : A.nodes.inp; AIX.gV.connect(api ? to : A.nodes.lim); AIX.gM.connect(to); if (!api) { AIX.gA = A.ctx.createGain(); AIX.gA.connect(A.nodes.lim); AIX.gA.connect(A.nodes.an); AIX.gV.connect(A.nodes.an) } } // iPad: เสียงที่ดักมาเข้าตัวตัด T300
     aiGains()
     AIX.dur = Number.isFinite(v.duration) ? v.duration : 0
     if (!AIX.dur) return
     const B = AIX.B, T = v.currentTime, k0 = Math.floor(T / B)
     // ขอแยกท่อนข้างหน้า (ใกล้สุดก่อน) ทีละไม่เกิน 2 งาน
     if (!api) for (let k = k0; k <= k0 + 3 && k * B < AIX.dur; k++) { if (!AIX.blocks.has(k) && aiCovered(k * B, Math.min(AIX.dur, (k + 1) * B))) capBlock(k) }
-    else for (let k = k0; k <= k0 + 12 && k * B < AIX.dur && AIX.inflight < 2; k++) {
+    if (laOn()) laTick(k0)
+    if (api) for (let k = k0; k <= k0 + 12 && k * B < AIX.dur && AIX.inflight < 2; k++) {
       const b = AIX.blocks.get(k)
       if (b && (b.st !== 'err' || Date.now() - b.at < 3000)) continue
       const w1 = Math.min(AIX.dur, (k + 1) * B + AIX.M)
@@ -963,17 +1046,26 @@ registerProcessor('vc-spectral', VC)`
     }
     if (!AIX.anchor) { AIX.anchor = { ct: now + 0.05, vt: T + 0.05 }; AIX.resets = (AIX.resets || 0) + 1 }
     for (let k = k0; k <= k0 + 1; k++) {
-      const b = AIX.blocks.get(k)
-      if (!b || !b.m || AIX.nodes.has(k)) continue
+      const la = laOn() ? AIX.ai.get(k) : null, isAi = !!(la && la.m), b = isAi ? la : AIX.blocks.get(k), had = AIX.nodes.get(k)
+      if (!b || !b.m || (had && (api || had.ai === isAi))) continue
       let when = AIX.anchor.ct + (k * B - AIX.anchor.vt), inside = 0
-      if (when < now + 0.02) { inside = now + 0.02 - when; when = now + 0.02 }
+      const soon = now + (had ? 0.06 : 0.02)
+      if (when < soon) { inside = soon - when; when = soon }
       if (inside >= b.m.duration) continue
-      const ns = (b.v ? [[b.v, AIX.gV], [b.m, AIX.gM]] : [[b.m, AIX.gM]]).map(([buf, g]) => { const s = A.ctx.createBufferSource(); s.buffer = buf; s.connect(g); s.start(when, inside); return s })
+      const fade = had && had.when < when // ท่อนนี้กำลังเล่นแบบ T300 อยู่ แล้ว AI เสร็จพอดี (หรือเปลี่ยนโหมด) → ไล่เสียงสลับ 40 ms
+      if (had) had.forEach((x) => { try { if (fade) { x.f.gain.setValueAtTime(1, when); x.f.gain.linearRampToValueAtTime(0, when + 0.04); x.stop(when + 0.05) } else x.stop() } catch { /* ไม่เป็นไร */ } })
+      const ns = (b.v ? [[b.v, AIX.gV], [b.m, isAi ? AIX.gA : AIX.gM]] : [[b.m, AIX.gM]]).map(([buf, g]) => {
+        const s = A.ctx.createBufferSource(), f = (s.f = A.ctx.createGain())
+        if (fade) { f.gain.setValueAtTime(0, when); f.gain.linearRampToValueAtTime(1, when + 0.04) }
+        s.buffer = buf; s.connect(f); f.connect(g); s.start(when, inside); return s
+      })
+      ns.ai = isAi
       ns.when = when; AIX.nodes.set(k, ns)
     }
     for (const k of AIX.nodes.keys()) if (k < k0 - 1) AIX.nodes.delete(k)
     const cur = AIX.nodes.has(k0) && AIX.anchor && now >= AIX.anchor.ct
-    aiSetCover(!!cur)
+    aiSetCover(!!cur); A.laPlay = !!(cur && AIX.nodes.get(k0).ai)
+    if (!api) for (const mp of [AIX.blocks, AIX.ai]) for (const [k, b] of mp) if ((k < k0 - 1 || k > k0 + 5) && b.st !== 'pend') mp.delete(k) // iPad: เก็บเฉพาะใกล้ตำแหน่งที่เล่น
     for (const k of AIX.blocks.keys()) if (k < k0 - 3) AIX.blocks.delete(k) // ท่อนที่ผ่านไปแล้ว คืนหน่วยความจำ (เลื่อนย้อนกลับก็แยกใหม่ได้)
   }
   setInterval(() => { aiTick().catch((e) => { AIX.err = 'AI: ' + (e.message || e) }) }, 120)
@@ -982,6 +1074,15 @@ registerProcessor('vc-spectral', VC)`
       if (!P.on) return ''
       if (!capLocal()) return '⚠ ดักเสียงจาก YouTube ไม่ได้ — ใช้เสียงจากวิดีโอโดยตรง (ถ้ายังได้ยินเสียงร้องเท่าเดิม ให้รีเฟรชหน้า)'
       if (AIX.err || AIX.missErr) return AIX.err || AIX.missErr
+      if (P.mode === 'ai') {
+        if (LA.err) return '⚠ ' + LA.err + ' — ใช้แบบ T300 แทน'
+        if (!LA.ready) return `⬇ กำลังเตรียม AI ตัวเบา ${LA.prog}% (ครั้งแรกโหลดประมาณ 54 MB) — ระหว่างนี้ใช้ T300`
+        const k0 = A.el ? Math.floor(A.el.currentTime / AIX.B) : 0, nn = AIX.nodes.get(k0)
+        let ah = 0
+        for (let k = k0; AIX.ai.get(k) && AIX.ai.get(k).m; k++) ah++
+        if (AIX.cover && nn && nn.ai) return `🤖 AI กำลังแยกเสียงจริง (ทำงานแล้ว) · ล่วงหน้า ${Math.max(0, ah * AIX.B - A.el.currentTime % AIX.B).toFixed(0)} วิ · รอบละ ${(LA.ms / 1000).toFixed(1)} วิ`
+        return LA.runErr ? '⚠ AI: ' + LA.runErr + ' — ใช้แบบ T300 แทน' : '⏳ AI กำลังแยกท่อนนี้ (ใช้ T300 ชั่วคราว)'
+      }
       return AIX.cover ? '🎤 ตัดเสียงจากเสียงที่ดักมา (ทำงานแล้ว)' : '⏳ กำลังเตรียมเสียง… (เปิดคลิปใหม่หรือเลื่อนเพลงจะใช้เวลา 1–2 วิ)'
     }
     if (!AIX.server) return '⚠ ยังไม่ได้เปิด "Vocal Cut AI (iPad)" ในคอม — ดับเบิลคลิกไอคอนบนเดสก์ท็อป (ระหว่างนี้ใช้แบบ T300)'
@@ -1025,6 +1126,7 @@ registerProcessor('vc-spectral', VC)`
   setInterval(() => {
     const n = A.nodes; if (!n || !A.ctx) return
     let want = 0
+    if (A.laPlay) return // iPad: AI เล่นอยู่ ไม่ผ่านตัวชดเชยนี้ → คงค่าเดิมไว้ ไม่ให้ดันเสียงดังผิดตอนสลับกลับ T300
     if (A.aiCover) { autoDb = 0; n.auto.gain.setTargetAtTime(1, A.ctx.currentTime, 0.01); return }
     if (P.on && P.auto !== false && P.level < 1) {
       bi = bi || new Float32Array(n.an.fftSize); bo = bo || new Float32Array(n.anOut.fftSize)
@@ -1069,7 +1171,7 @@ registerProcessor('vc-spectral', VC)`
   .tab { border: 0; background: transparent; color: var(--mute); padding: 7px; border-radius: 9px; font-weight: 600; }
   .tab.on { background: var(--text); color: var(--bg); }
   .card { background: var(--bg2); border: 1px solid var(--line); border-radius: 12px; padding: 10px; }
-  .msel { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-bottom: 8px; } .msel .ai { grid-column: 1 / -1; } .msel.noai .ai { display: none; }
+  .msel { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-bottom: 8px; } .msel .ai { grid-column: 1 / -1; }
   .ms { border: 1px solid var(--line); background: var(--bg); border-radius: 11px; padding: 7px 6px; display: flex; flex-direction: column; align-items: center; gap: 1px; }
   .ms b { font-size: 13px; } .ms small { color: var(--mute); font-size: 10.5px; }
   .ms.on { border-color: var(--teal); background: var(--acc14); } .ms.on b { color: var(--teal); }
@@ -1118,7 +1220,7 @@ registerProcessor('vc-spectral', VC)`
         <div class="tabs"><button class="tab" data-tab="cut">🎚 ตัดเสียง</button><button class="tab" data-tab="tune">🔧 ปรับแต่ง</button></div>
         <section id="tCut" class="card">
           <div class="msel">
-            <button class="ms ai" data-m="ai"><b>🤖 AI (แยกจริง)</b><small>ใช้การ์ดจอในคอม ดนตรีครบ</small></button>
+            <button class="ms ai" data-m="ai"><b>${api ? '🤖 AI (แยกจริง)' : '🤖 AI ตัวเบา (ละเอียด)'}</b><small>${api ? 'ใช้การ์ดจอในคอม ดนตรีครบ' : 'แยกเสียงร้องจริงในเครื่องนี้ ไม่ใช้การ์ดจอ'}</small></button>
             <button class="ms" data-m="t300"><b>⚡ T300</b><small>เบาเครื่อง ไม่ใช้ AI</small></button>
             <button class="ms" data-m="fine"><b>✨ ละเอียด</b><small>ตัดเบา เก็บดนตรีกลาง</small></button>
           </div>
@@ -1197,7 +1299,6 @@ registerProcessor('vc-spectral', VC)`
     root.querySelectorAll('[data-r]').forEach((b) => { const [a, z] = b.dataset.r.split(',').map(Number); b.classList.toggle('on', P.bass_keep && P.treble_keep && a === P.cutoff && z === P.treble) })
     root.querySelectorAll('[data-res]').forEach((b) => b.classList.toggle('on', b.dataset.res === (P.res || 'normal')))
     $('resH').hidden = $('resC').hidden = P.mode !== 'fine'
-    root.querySelector('.msel').classList.toggle('noai', !api)
     $('rngBox').hidden = P.mode === 'ai'
     $('aiSt').hidden = api ? P.mode !== 'ai' : !P.on // iPad: บอกว่าตัดจากเสียงที่ดักมาได้หรือยัง
     root.querySelectorAll('[data-r="80,16000"],[data-r="150,12000"]').forEach((b) => b.hidden = P.mode === 't300')
@@ -1242,7 +1343,7 @@ registerProcessor('vc-spectral', VC)`
   $('cT').onchange = (e) => { P.treble_keep = e.target.checked; change() }
   root.querySelectorAll('[data-r]').forEach((b) => b.onclick = () => { const [a, z] = b.dataset.r.split(',').map(Number); Object.assign(P, { bass_keep: true, treble_keep: true, cutoff: a, treble: z }); change() })
   root.querySelectorAll('[data-res]').forEach((b) => b.onclick = () => { P.res = b.dataset.res; change() })
-  $('best').onclick = () => { Object.assign(P, { mode: api ? 'ai' : 't300', bass_keep: true, cutoff: 150, treble_keep: true, treble: 9000, strength: 1, gain_db: 0, mono: false, res: 'normal' }); change() }
+  $('best').onclick = () => { Object.assign(P, { mode: 'ai', bass_keep: true, cutoff: 150, treble_keep: true, treble: 9000, strength: 1, gain_db: 0, mono: false, res: 'normal' }); change() }
   $('rS').oninput = (e) => { P.strength = e.target.value / 100; change() }
   root.querySelectorAll('.ms').forEach((m) => m.onclick = () => { P.mode = m.dataset.m; change() })
   $('rT').oninput = (e) => { P.treble = +e.target.value; change() }
