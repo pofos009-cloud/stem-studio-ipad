@@ -1,12 +1,12 @@
-//VC-CORE 2.6.0
+//VC-CORE 2.7.0
 ;(() => {
 if (window.top !== window || window.__vcUS) return
-window.__vcOld = ["2.5.0", "2.4.0", "2.3.0", "2.2.0"]
+window.__vcOld = ["2.6.0", "2.5.0", "2.4.0", "2.3.0", "2.2.0"]
 const latest = () => {
 ;(() => {
 if (window.top !== window || window.__vcUS) return
 window.__vcUS = true
-window.__vcVer = "2.6.0"
+window.__vcVer = "2.7.0"
 const vcBad = (e) => { // เริ่มไม่สำเร็จ → บอกบนจอ จะได้รู้ว่าติดตรงไหน
   const d = document.createElement('div')
   d.textContent = '⚠ Vocal Cut ' + window.__vcVer + ': ' + (e && e.message || e)
@@ -493,7 +493,7 @@ const vcGo = () => { if (vcGone || !document.body) return; vcGone = true; clearI
   if (window.__vocalCut) return
   window.__vocalCut = true
   const api = null
-  const P = { on: false, level: 0, bass_keep: true, cutoff: 150, treble_keep: true, treble: 9000, mode: 'ai', aiq: 'smart', ahead: true, six: false, mx: [0, 0, 1, 1, 1, 1], strength: 1, res: 'normal', mono: false, gain_db: 0, auto: true, tab: 'cut', open: false }
+  const P = { on: false, level: 0, bass_keep: true, cutoff: 150, treble_keep: true, treble: 9000, mode: 'ai', aiq: 'smart', ahead: true, six: false, mx: [0, 0, 1, 1, 1, 1], eq: null, theme: 'teal', fx: 'full', viz: 'bars', mini: false, strength: 1, res: 'normal', mono: false, gain_db: 0, auto: true, tab: 'cut', open: false }
   let bypass = false
 
   // ---------- เก็บค่า ----------
@@ -629,11 +629,13 @@ const vcGo = () => { if (vcGone || !document.body) return; vcGone = true; clearI
       const mix = g(), auto = g(), elG = g()
       const anEl = c.createAnalyser(); anEl.fftSize = 1024 // ตรวจว่าเสียงวิดีโอผ่านเข้าระบบเสียงของเราไหม
       elG.connect(inp) // เสียงจากตัววิดีโอโดยตรง (iPad: ปิดเมื่อมีเสียงที่ดักมาแทน)
-      merge.connect(out); out.connect(mix); mix.connect(auto); auto.connect(lim); lim.connect(c.destination)
+      const bus = g(), eqDry = g(); bus.connect(eqDry); eqDry.connect(lim) // ทางผ่านไป EQ (ปิดอยู่ = ผ่านตรง)
+      const anFx = c.createAnalyser(); anFx.fftSize = 2048; anFx.smoothingTimeConstant = 0.72; lim.connect(anFx) // ไว้วาดแสงตามเพลง
+      merge.connect(out); out.connect(mix); mix.connect(auto); auto.connect(bus); lim.connect(c.destination)
       const spOut = g(0); spOut.connect(mix)
       const anOut = c.createAnalyser(); anOut.fftSize = 2048; mix.connect(anOut) // วัดความดังหลังตัด → ชดเชยอัตโนมัติ
       const an = c.createAnalyser(); an.fftSize = 1024; inp.connect(an) // ตรวจว่าได้เสียงคลิปจริงไหม
-      this.nodes = { anEl, elG, inp, LL, RL, LR, RR, lowL, lowR, bq1, bq2, hiL, hiR, hq1, hq2, out, an, spOut, auto, anOut, mix, lim }
+      this.nodes = { anEl, elG, inp, LL, RL, LR, RR, lowL, lowR, bq1, bq2, hiL, hiR, hq1, hq2, out, an, spOut, auto, anOut, mix, lim: bus, limR: lim, eqDry, anFx }
       this.buildSpectral()
       // ถ้าเสียงยังไม่เริ่ม (เบราว์เซอร์รอการคลิก) คลิก/กดปุ่มใดๆ บนหน้าจะปลุกให้ทำงาน
       const wake = () => { if (c.state !== 'running') c.resume().catch(() => {}) }
@@ -1298,6 +1300,105 @@ registerProcessor('vc-spectral', VC)`
     A.autoDb = autoDb
   }, 250)
 
+  // ---------- EQ 31 ย่าน + บูสเสียง (ตัวกรองแบบ biquad: ไม่มีความหน่วงเพิ่ม · ปิดอยู่ = ไม่ผ่านตัวกรองเลย) ----------
+  const EQF = [20, 25, 31.5, 40, 50, 63, 80, 100, 125, 160, 200, 250, 315, 400, 500, 630, 800, 1000, 1250, 1600, 2000, 2500, 3150, 4000, 5000, 6300, 8000, 10000, 12500, 16000, 20000]
+  const EQ0 = () => ({ on: false, g: Array(31).fill(0), name: 'flat', pre: 0, level: 0, q: 1, bal: 0, bass: 0, clear: 0, wide: 100, my: [null, null, null] })
+  const EQ_SET = { // [ความถี่, dB] ไล่ต่อกันเป็นเส้น
+    flat: ['🎯 เรียบ', [[20, 0]]],
+    bass: ['🔊 เบสหนัก', [[20, 5], [63, 6], [125, 3.5], [250, 0], [4000, 0], [10000, 1.5]]],
+    hae: ['🚚 รถแห่', [[20, 4], [50, 7], [100, 5], [250, -1], [800, -2], [2500, 2], [6300, 4], [12500, 5]]],
+    isan: ['🎶 ลูกทุ่ง / อีสาน', [[20, 1], [80, 3], [200, 1], [500, -1], [2000, 1.5], [5000, 3], [12500, 2.5]]],
+    kara: ['🎤 คาราโอเกะ', [[20, 1], [80, 3], [250, 0.5], [1000, -2], [3000, -2], [6300, 1], [12500, 3]]],
+    rock: ['🎸 ร็อก', [[20, 2], [80, 4], [250, 0], [630, -1.5], [2000, 1], [4000, 3], [12500, 3]]],
+    clear: ['💎 ใสกระจ่าง', [[20, 0], [200, -1], [500, -1], [2000, 1], [5000, 3], [10000, 4.5], [16000, 5]]],
+    ipad: ['📱 ลำโพง iPad', [[20, 0], [80, 2], [160, 4], [315, 2], [1000, 0], [3150, -1], [8000, 1], [16000, 2]]],
+    live: ['🎪 คอนเสิร์ต', [[20, 2], [63, 4], [160, 2], [400, -1.5], [1250, 0], [3150, 2], [8000, 3], [16000, 2]]],
+    night: ['🌙 กลางคืน', [[20, -6], [63, -4], [160, -1], [500, 0], [2500, 1.5], [6300, 0], [16000, -2]]],
+  }
+  const eqCurve = (pts) => EQF.map((f) => {
+    if (f <= pts[0][0]) return pts[0][1]
+    for (let i = 1; i < pts.length; i++) if (f <= pts[i][0]) { const [a, x] = pts[i - 1], [b, y] = pts[i]; return Math.round((x + (y - x) * Math.log(f / a) / Math.log(b / a)) * 2) / 2 }
+    return pts[pts.length - 1][1]
+  })
+  function eqPeakDb(f, f0, q, db, sr) { // การตอบสนองจริงของตัวกรอง 1 ย่าน (dB)
+    if (!db) return 0
+    const a = Math.pow(10, db / 40), w0 = 2 * Math.PI * Math.min(f0, sr * 0.49) / sr, al = Math.sin(w0) / (2 * q), w = 2 * Math.PI * f / sr, c = -2 * Math.cos(w0), cw = Math.cos(w), sw = Math.sin(w), c2 = Math.cos(2 * w), s2 = Math.sin(2 * w)
+    const m = (x, y, z) => { const re = x + y * cw + z * c2, im = y * sw + z * s2; return re * re + im * im }
+    return 10 * Math.log10(m(1 + al * a, c, 1 - al * a) / m(1 + al / a, c, 1 - al / a))
+  }
+  // ความคมต่อย่าน: ชดเชยย่านแหลมที่ตัวกรองดิจิทัลบีบแคบเอง เส้นระหว่าง 10–20 kHz จึงเรียบ
+  const eqQ = (f0, sr) => { const w = 2 * Math.PI * Math.min(f0, sr * 0.49) / sr; return 1 / (2 * Math.sinh(Math.LN2 / 2 / 3 / (0.65 * Math.max(0.8, Math.min(2, P.eq.q))) * Math.min(6, w / Math.sin(w)))) }
+  // ย่านติดกันรบกวนกันเสมอ → แก้สมการให้เส้นเสียงจริงผ่านจุดที่ตั้งไว้พอดี (EQ ทั่วไปจะบวกเกิน)
+  let eqInv = null, eqInvKey = ''
+  function eqSolve(want, sr) {
+    const n = 31, Q = EQF.map((f) => eqQ(f, sr)), key = P.eq.q + '|' + sr
+    if (eqInvKey !== key) {
+      const M = EQF.map((f, i) => [...EQF.map((f0, j) => eqPeakDb(Math.min(f, sr * 0.45), f0, Q[j], 6, sr) / 6), ...EQF.map((_, j) => +(i === j))])
+      for (let c = 0; c < n; c++) {
+        let p = c
+        for (let r = c + 1; r < n; r++) if (Math.abs(M[r][c]) > Math.abs(M[p][c])) p = r
+        const tmp = M[c]; M[c] = M[p]; M[p] = tmp
+        const d = M[c][c] || 1e-9
+        for (let k = 0; k < 2 * n; k++) M[c][k] /= d
+        for (let r = 0; r < n; r++) if (r !== c) { const f = M[r][c]; if (f) for (let k = 0; k < 2 * n; k++) M[r][k] -= f * M[c][k] }
+      }
+      eqInv = M.map((r) => r.slice(n)); eqInvKey = key
+    }
+    const mul = (v) => eqInv.map((r) => r.reduce((s, x, i) => s + x * v[i], 0)), lim = (x) => Math.max(-20, Math.min(20, x))
+    let x = mul(want).map(lim)
+    for (let it = 0; it < 3; it++) {
+      const e = mul(EQF.map((f, i) => want[i] - EQF.reduce((s, f0, j) => s + eqPeakDb(Math.min(f, sr * 0.45), f0, Q[j], x[j], sr), 0)))
+      x = x.map((v, i) => lim(v + e[i]))
+    }
+    return x
+  }
+  const EQ = { n: null, on: false, x: Array(31).fill(0), lv: 0 }
+  window.__vcEQ = EQ
+  function eqBuild() {
+    const c = A.ctx, g = (v = 1) => { const n = c.createGain(); n.gain.value = v; return n }
+    const b = (type, f, q) => { const n = c.createBiquadFilter(); n.type = type; n.frequency.value = Math.min(f, c.sampleRate * 0.49); if (q) n.Q.value = q; return n }
+    const n = (EQ.n = { in: g(), wet: g(0), split: c.createChannelSplitter(2), merge: c.createChannelMerger(2), LL: g(), RL: g(0), LR: g(0), RR: g(), bass: b('lowshelf', 95), clear: b('highshelf', 6500), f: EQF.map((f) => b('peaking', f, 4.318)) })
+    n.in.channelCount = 2; n.in.channelCountMode = 'explicit'
+    n.in.connect(n.split); n.split.connect(n.LL, 0); n.split.connect(n.LR, 0); n.split.connect(n.RL, 1); n.split.connect(n.RR, 1)
+    n.LL.connect(n.merge, 0, 0); n.RL.connect(n.merge, 0, 0); n.LR.connect(n.merge, 0, 1); n.RR.connect(n.merge, 0, 1)
+    let p = n.merge
+    for (const x of [n.bass, n.clear, ...n.f]) { p.connect(x); p = x }
+    p.connect(n.wet); n.wet.connect(A.nodes.limR)
+  }
+  function eqApply() {
+    if (!A.ctx || !A.nodes || !P.eq) return
+    const E = P.eq, on = !!E.on && !bypass, t = A.ctx.currentTime, set = (p, v) => p.setTargetAtTime(v, t, 0.02)
+    if (!E.on && !EQ.n) return // ไม่เคยเปิด = เส้นทางเสียงเดิมทุกอย่าง
+    if (!EQ.n) eqBuild()
+    const n = EQ.n, sr = A.ctx.sampleRate
+    if (on && !EQ.on) { clearTimeout(EQ.off); A.nodes.lim.connect(n.in) }
+    if (on) {
+      EQ.x = eqSolve(E.g, sr)
+      n.f.forEach((f, i) => { set(f.gain, EQ.x[i]); set(f.Q, eqQ(EQF[i], sr)) })
+      set(n.bass.gain, E.bass); set(n.clear.gain, E.clear)
+      const w = E.wide / 100, a = (1 + w) / 2, b = (1 - w) / 2, v = Math.pow(10, E.pre / 20), l = v * Math.min(1, 1 - E.bal / 100), r = v * Math.min(1, 1 + E.bal / 100)
+      set(n.LL.gain, a * l); set(n.RL.gain, b * l); set(n.LR.gain, b * r); set(n.RR.gain, a * r)
+    }
+    if (on !== EQ.on) { // สลับแบบไล่เสียง ไม่มีเสียงแกรก
+      n.wet.gain.setTargetAtTime(on ? Math.pow(10, EQ.lv / 20) : 0, t, 0.008); A.nodes.eqDry.gain.setTargetAtTime(on ? 0 : 1, t, 0.008)
+      if (!on) EQ.off = setTimeout(() => { try { A.nodes.lim.disconnect(n.in) } catch { /* ไม่เป็นไร */ } }, 200) // ปิดแล้วถอดสาย ไม่กินเครื่อง
+      EQ.on = on
+    }
+  }
+  // ดังสม่ำเสมอทุกเพลง: วัดทุก 0.25 วิ แล้วค่อยๆ ดันเพลงเบา / ลดเพลงดัง
+  let eqLb = null, eqMs = 0
+  setInterval(() => {
+    if (!EQ.on || !A.nodes || !A.el || A.el.paused) return
+    let want = 0
+    if (P.eq.level > 0) {
+      const an = A.nodes.an; eqLb = eqLb || new Float32Array(an.fftSize); an.getFloatTimeDomainData(eqLb)
+      let e = 0; for (const x of eqLb) e += x * x; e /= eqLb.length
+      eqMs = eqMs ? eqMs * 0.96 + e * 0.04 : e
+      want = eqMs > 1e-6 ? Math.max(-8, Math.min(8, -15 - 10 * Math.log10(eqMs))) * P.eq.level / 10 : EQ.lv
+    } else eqMs = 0
+    if (Math.abs(want - EQ.lv) > 0.02) { EQ.lv += (want - EQ.lv) * 0.12; EQ.n.wet.gain.setTargetAtTime(Math.pow(10, EQ.lv / 20), A.ctx.currentTime, 0.25) }
+  }, 250)
+
   // ---------- หน้าตา ----------
   const CSS = `
   :host { all: initial; }
@@ -1362,22 +1463,70 @@ registerProcessor('vc-spectral', VC)`
   .notice { padding: 8px 10px; border-radius: 10px; background: #3a2a0a; border: 1px solid #7a5a12; color: #fde68a; font-size: 11.5px; }
   .notice.err { background: #3b0f17; border-color: #7f1d2d; color: #fecdd3; }
   .st { display: flex; justify-content: space-between; color: var(--mute); font-size: 11px; }
+  /* แผงแบบใหม่ */
+  .panel, .eqp { background: linear-gradient(180deg,#0d1526,#090e19 60%); border: 1px solid var(--acc55); border-radius: 20px; }
+  .panel { width: 350px; } .panel > * { position: relative; }
+  .panel > .halo { position: absolute; inset: 0; pointer-events: none; opacity: .25; background: radial-gradient(120% 45% at 50% 0,var(--acc55),transparent 70%), radial-gradient(90% 35% at 100% 100%,var(--accDeep2),transparent 70%); will-change: opacity; }
+  .top { background: linear-gradient(90deg,var(--accDeep),var(--accDeep2)); touch-action: none; }
+  .brand b { background: linear-gradient(90deg,#fff,var(--teal)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .power, .power.on { background: linear-gradient(135deg,var(--accDeep),var(--accDeep2)); flex: none; }
+  .power.on .power-ico { background: linear-gradient(135deg,var(--teal),var(--c2)); box-shadow: 0 0 18px var(--acc55); }
+  .fx .power.on .power-ico { animation: pl 2.4s ease-in-out infinite; } @keyframes pl { 50% { transform: scale(1.07); } }
+  .viz { width: 100%; height: 54px; border-radius: 12px; background: #ffffff08; cursor: pointer; display: block; flex: none; }
+  .mapb { background: #ffffff08; border-radius: 12px; padding: 8px; } #map { width: 100%; height: 12px; border-radius: 6px; display: block; cursor: pointer; }
+  .stats { display: grid; grid-template-columns: repeat(3,1fr); gap: 4px; margin-top: 6px; text-align: center; } .stats b { display: block; color: var(--teal); font-size: 15px; font-variant-numeric: tabular-nums; } .stats small { color: var(--mute); font-size: 10.5px; }
+  .tabs { grid-template-columns: repeat(3,1fr); } .tab { padding: 7px 2px; } .tab.on { background: linear-gradient(135deg,var(--teal),var(--c2)); color: #06121a; }
+  .card { background: #ffffff08; } .mode.on, .ms.on { box-shadow: inset 0 0 14px var(--acc22); }
+  .mode, .ms, .chip, .wide { transition: transform .12s, border-color .12s; } .mode:active, .ms:active, .chip:active, .wide:active { transform: scale(.96); }
+  .eqrow { display: grid; grid-template-columns: 1fr auto; gap: 10px; align-items: center; } .eqrow .wide { margin: 0; display: flex; justify-content: space-between; font-weight: 600; border-color: var(--acc55); }
+  .trk { grid-template-columns: 1fr auto 44px; } .trk .val { text-align: right; }
+  .trk .ts { width: 28px; height: 28px; padding: 0; text-align: center; border: 1px solid var(--line2); border-radius: 8px; color: var(--mute); font-size: 11px; } .trk .ts.on { background: var(--teal); color: #06121a; border-color: var(--teal); }
+  #mx6 .chips { margin: 4px 0 6px; }
+  .panel.mini main > :not(.power):not(.viz):not(.eqrow) { display: none !important; }
+  .eqp { position: fixed; z-index: 2147483002; left: 50%; bottom: 20px; transform: translateX(-50%); width: min(96vw,900px); display: none; overflow: hidden; box-shadow: 0 16px 50px rgba(0,0,0,.55); } .eqp.show { display: block; }
+  .eqb { padding: 10px 12px; } .eqh { display: flex; align-items: center; gap: 8px; }
+  .eqg { display: grid; grid-template-columns: 180px minmax(0,1fr); gap: 12px; margin: 10px 0 6px; } .eqp.off .eqg { opacity: .55; }
+  #eqC { width: 100%; height: 300px; background: #05080f; border-radius: 14px; touch-action: none; cursor: crosshair; display: block; }
+  .eqs { display: grid; grid-template-columns: 1fr auto; font-size: 12px; } .eqs input { grid-column: 1 / -1; }
+  .eqf { display: flex; justify-content: space-between; align-items: center; gap: 8px; } .chip.held { border-color: var(--amber); color: var(--amber); }
+  @media (max-width: 680px) { .eqg { grid-template-columns: minmax(0,1fr); } #eqC { height: 200px; order: -1; } #eqL { display: grid; grid-template-columns: 1fr 1fr; gap: 0 12px; } .eqp { max-height: 86vh; overflow-y: auto; } }
+  @media (prefers-reduced-motion: reduce) { .fx .power.on .power-ico { animation: none; } }
   [hidden] { display: none !important; }
   `
   const HTML = `
   <div class="wrap">
     <button class="launch" id="launch" title="เปิดแผงตัดเสียงร้อง"><img id="lico" alt="">ตัดเสียงร้อง</button>
     <div class="panel" id="panel">
+      <div class="halo" id="halo"></div>
       <header class="top" id="drag">
         <div class="brand"><span>🎤</span><b>ตัดเสียงร้อง</b><small>Vocal Cut</small><span class="vchip" id="hVer"></span></div>
-        <button class="icon" id="close" title="ซ่อนแผง (เสียงยังตัดต่อ)">✕</button>
+        <div><button class="icon" id="mini" title="ย่อ / ขยาย">–</button><button class="icon" id="close" title="ซ่อนแผง (เสียงยังตัดต่อ)">✕</button></div>
       </header>
       <main>
         <button class="power" id="power"><span class="power-ico">⏻</span>
           <span class="power-txt"><b id="pT">เปิดตัดเสียงร้อง</b><small id="pS">ตัดเสียงร้องของคลิปนี้</small></span></button>
+        <canvas class="viz" id="viz" title="แตะเพื่อเปลี่ยนแบบแสง"></canvas>
         <div class="notice err" id="err" hidden></div>
-        <div class="tabs"><button class="tab" data-tab="cut">🎚 ตัดเสียง</button><button class="tab" data-tab="tune">🔧 ปรับแต่ง</button></div>
+        <div class="mapb" id="mapBox" hidden>
+          <canvas id="map" title="ทั้งเพลง: สีเข้ม = แยกเสร็จแล้ว · สีจาง = โหลดเสียงมาแล้ว · แตะเพื่อเลื่อนเพลง"></canvas>
+          <div class="stats"><div><b id="s1">–</b><small>ล่วงหน้า</small></div><div><b id="s2">–</b><small>แยกแล้ว</small></div><div><b id="s3">–</b><small>ต่อรอบ</small></div></div>
+        </div>
+        <div class="eqrow"><button class="wide" id="eqBtn"><span>🎛 EQ 31 ย่าน · บูสเสียง</span><span class="val" id="eqN">ปิด</span></button><label class="sw"><input type="checkbox" id="eqOn2"><span></span></label></div>
+        <div class="tabs"><button class="tab" data-tab="cut">🎚 ตัดเสียง</button><button class="tab" data-tab="tune">🔧 ปรับแต่ง</button><button class="tab" data-tab="look">🎨 แสงสี</button></div>
         <section id="tCut" class="card">
+          <div class="modes">
+            <button class="mode" data-lv="0"><b>0%</b><small>ตัดเต็มที่</small></button>
+            <button class="mode" data-lv="25"><b>25%</b><small>เหลือเบาๆ</small></button>
+            <button class="mode" data-lv="100"><b>100%</b><small>ไม่ตัด</small></button>
+            <button class="mbtn" id="m" title="สลับ 0% → 25% → 100% (Alt+V)">M</button>
+          </div>
+          <div class="opt first" style="margin-top:6px"><label>เสียงร้องที่เหลือ</label><span class="val" id="vL">0%</span>
+            <input class="full" type="range" id="rL" min="0" max="100" step="1"></div>
+          <div class="rng" id="sixBox" hidden>
+            <div class="opt first"><label>🎚 แยก 6 แทรค (ทดลอง)</label><label class="sw"><input type="checkbox" id="c6"><span></span></label>
+              <div class="hint full">ครั้งแรกโหลดเพิ่ม 39 MB กินแบตมากขึ้น · แตะชื่อแทรคเพื่อปิด/เปิด</div></div>
+            <div id="mx6" hidden><div class="chips"><button class="chip" data-mix="001111">🎵 ดนตรีล้วน</button><button class="chip" data-mix="111111">💿 เพลงเต็ม</button><button class="chip" data-mix="110000">🎤 ร้องล้วน</button><button class="chip" data-mix="110111">🥁 ซ้อมกลอง</button><button class="chip" data-mix="111011">🎸 ซ้อมเบส</button><button class="chip" data-mix="001100">🔥 กลอง+เบส</button></div></div>
+          </div>
           <div class="msel">
             <button class="ms ai" data-m="ai"><b>${api ? '🤖 AI (แยกจริง)' : '🤖 AI ตัวเบา (ละเอียด)'}</b><small>${api ? 'ใช้การ์ดจอในคอม ดนตรีครบ' : 'แยกเสียงร้องจริงในเครื่องนี้ ไม่ใช้การ์ดจอ'}</small></button>
             <button class="ms" data-m="t300"><b>⚡ T300</b><small>เบาเครื่อง ไม่ใช้ AI</small></button>
@@ -1390,15 +1539,6 @@ registerProcessor('vc-spectral', VC)`
             <div class="hint" id="qH" style="margin-top:4px"></div>
             <div class="opt" style="margin-top:8px"><label>⏩ อ่านล่วงหน้าทั้งเพลง</label><label class="sw"><input type="checkbox" id="cA"><span></span></label>
               <div class="hint full">ตอนเริ่มเพลง ภาพจะกระโดดครู่เดียวเพื่อโหลดเสียงล่วงหน้า (คลิปยาวเกิน 15 นาที อ่านไปข้างหน้า 5 นาที)</div></div>
-            <div class="opt"><label>🎚 แยก 6 แทรค (ทดลอง)</label><label class="sw"><input type="checkbox" id="c6"><span></span></label>
-              <div class="hint full">ครั้งแรกโหลดเพิ่ม 39 MB กินแบตมากขึ้น · แตะชื่อแทรคเพื่อปิด/เปิด</div></div>
-            <div id="mx6" hidden></div>
-          </div>
-          <div class="modes">
-            <button class="mode" data-lv="0"><b>0%</b><small>ตัดเต็มที่</small></button>
-            <button class="mode" data-lv="25"><b>25%</b><small>เหลือเบาๆ</small></button>
-            <button class="mode" data-lv="100"><b>100%</b><small>ไม่ตัด</small></button>
-            <button class="mbtn" id="m" title="สลับ 0% → 25% → 100% (Alt+V)">M</button>
           </div>
           <div class="rng" id="rngBox">
             <div class="rng-h"><b>🎛 ย่านความถี่ที่ตัด</b><span class="val" id="vRng">200–8000 Hz</span></div>
@@ -1412,8 +1552,6 @@ registerProcessor('vc-spectral', VC)`
             </div>
             <div class="hint" id="rngHint"></div>
           </div>
-          <div class="opt first" style="margin-top:6px"><label>เสียงร้องที่เหลือ</label><span class="val" id="vL">0%</span>
-            <input class="full" type="range" id="rL" min="0" max="100" step="1"></div>
           <button class="wide" id="ab" title="กดค้างเพื่อฟังเสียงเดิม">👂 กดค้างเพื่อฟังเสียงเดิมเทียบ</button>
         </section>
         <section id="tTune" class="card" hidden>
@@ -1433,6 +1571,12 @@ registerProcessor('vc-spectral', VC)`
           <div class="opt" id="oMono"><label>ออกเป็นโมโน (แบบ T300)</label><label class="sw"><input type="checkbox" id="cM"><span></span></label>
             <div class="hint full">ปิด = ยังกว้างแบบสเตอริโอ · เปิด = ซ้ายขวาเหมือนกัน</div></div>
         </section>
+        <section id="tLook" class="card" hidden>
+          <div class="rng-h"><b>🎨 ธีมสี</b></div><div class="chips"><button class="chip" data-th="teal">มรกต</button><button class="chip" data-th="rose">แดงนีออน</button><button class="chip" data-th="pink">ชมพู</button><button class="chip" data-th="violet">ม่วง</button><button class="chip" data-th="gold">ทอง</button><button class="chip" data-th="lime">เขียว</button><button class="chip" data-th="rainbow">🌈 รุ้ง</button></div>
+          <div class="rng-h" style="margin-top:10px"><b>🌊 แบบแสงตามเพลง</b></div><div class="chips"><button class="chip" data-vz="bars">แท่ง</button><button class="chip" data-vz="wave">คลื่น</button><button class="chip" data-vz="ring">วงแสง</button></div>
+          <div class="rng-h" style="margin-top:10px"><b>✨ ความแรงของแสง</b></div><div class="chips"><button class="chip" data-fx="full">เต็ม</button><button class="chip" data-fx="lite">ประหยัด</button><button class="chip" data-fx="off">ปิด</button></div>
+          <div class="hint" id="fxH" style="margin-top:6px"></div>
+        </section>
         <div class="rng" id="verBox" hidden style="margin:0">
           <div class="rng-h"><b>↩ รุ่นที่ใช้</b><span class="val" id="vVer"></span></div>
           <div class="chips" id="verC"></div>
@@ -1442,6 +1586,13 @@ registerProcessor('vc-spectral', VC)`
         <div class="st"><span id="sV">–</span><span id="sLat"></span></div>
         <div class="hint">ตัดได้เฉพาะเสียงที่อยู่ “ตรงกลาง” — เสียงก้อง/ประสานกว้างๆ จะเหลืออยู่บ้าง · ถ้าเปิด “แยกเสียง (Stem Studio)” ในคลิปเดียวกัน ให้ใช้ทีละตัว</div>
       </main>
+    </div>
+    <div class="eqp" id="eqp">
+      <header class="top" id="eqD"><div class="brand"><span>🎛</span><b>EQ 31 ย่าน</b><small>บูสเสียง · ปรับละเอียด</small></div>
+        <div class="eqh"><label class="sw"><input type="checkbox" id="eqOn"><span></span></label><button class="icon" id="eqClose">✕</button></div></header>
+      <div class="eqb"><div class="chips" id="eqP"></div>
+        <div class="eqg"><div id="eqL"></div><canvas id="eqC"></canvas></div>
+        <div class="eqf"><span class="hint" id="eqM"></span><span><button class="chip" id="eqSave"></button> <button class="chip" id="eqReset">↺ เริ่มใหม่</button></span></div></div>
     </div>
   </div>`
   const host = document.createElement('div')
@@ -1457,6 +1608,7 @@ registerProcessor('vc-spectral', VC)`
   if (api) $('lico').src = api.runtime.getURL('icons/32.png'); else { $('lico').hidden = true; $('launch').append(' ' + (window.__vcVer || '')) } // iPad: โชว์รุ่นบนปุ่ม
   $('hVer').textContent = 'v' + (api ? api.runtime.getManifest().version : window.__vcVer || '?') // รุ่นบนหัวแผง
   let shown = false
+  if (!P.eq) P.eq = EQ0()
 
   function paintRange(r) { r.style.setProperty('--p', ((r.value - r.min) / (r.max - r.min) * 100) + '%') }
   function render() {
@@ -1491,7 +1643,7 @@ registerProcessor('vc-spectral', VC)`
     $('pT').textContent = P.on ? `กำลังตัดเสียงร้อง (เหลือ ${lv}%)` : 'เปิดตัดเสียงร้อง'
     $('pS').textContent = P.on ? 'กดอีกครั้งเพื่อกลับเป็นเสียงเดิม' : 'ตัดเสียงร้องของคลิปนี้'
     $('launch').classList.toggle('on', P.on)
-    paintStatus()
+    paintStatus(); renderLook()
   }
   function paintStatus() {
     if ((P.mode === 'ai' || !api) && $('aiSt')) { $('aiSt').textContent = aiStatus(); if (!api) $('aiSt').hidden = !P.on }
@@ -1500,7 +1652,7 @@ registerProcessor('vc-spectral', VC)`
     $('sV').textContent = !A.ctx ? 'ยังไม่ได้ต่อเสียง' : A.srcs.has(v) ? '🟢 ต่อเสียงคลิปแล้ว' : '⚪ ไม่พบวิดีโอ'
     const l = A.latency(); $('sLat').textContent = l != null ? `หน่วงเพิ่ม ≈ ${l} ms` : ''
   }
-  function change(save = true) { A.apply(); if (typeof aiGains === 'function') aiGains(); render(); if (save) store.save() }
+  function change(save = true) { A.apply(); if (typeof aiGains === 'function') aiGains(); eqApply(); render(); if (save) store.save() }
   function setLevel(v) { P.level = Math.max(0, Math.min(1, v)); P.mx[0] = P.mx[1] = P.level; change() }
   function cycle() { const lv = Math.round(P.level * 100); setLevel(lv === 0 ? 0.25 : lv === 25 ? 1 : 0) }
 
@@ -1541,7 +1693,7 @@ registerProcessor('vc-spectral', VC)`
     for (const v of [''].concat(window.__vcOld || [])) {
       const b = document.createElement('button')
       b.className = 'chip' + (v ? '' : ' on'); b.textContent = v || 'ล่าสุด'; b.dataset.ver = v
-      b.onclick = () => { if (!v) return; store.save(); try { localStorage.vcPin = v } catch { return } location.reload() }
+      b.onclick = () => { if (!v) return; P.tab = 'cut'; store.save(); try { localStorage.vcPin = v } catch { return } location.reload() }
       $('verC').appendChild(b)
     }
   }
@@ -1550,7 +1702,7 @@ registerProcessor('vc-spectral', VC)`
   $('rT').oninput = (e) => { P.treble = +e.target.value; change() }
   root.querySelectorAll('.tab').forEach((t) => t.onclick = () => { P.tab = t.dataset.tab; change() })
   const ab = $('ab')
-  const abSet = (on) => { if (bypass === on) return; bypass = on; ab.classList.toggle('held', on); A.apply(); aiGains() }
+  const abSet = (on) => { if (bypass === on) return; bypass = on; ab.classList.toggle('held', on); A.apply(); aiGains(); eqApply() }
   ab.onpointerdown = () => abSet(true)
   ;['pointerup', 'pointerleave', 'pointercancel'].forEach((ev) => ab.addEventListener(ev, () => abSet(false)))
   $('close').onclick = () => show(false)
@@ -1588,7 +1740,198 @@ registerProcessor('vc-spectral', VC)`
   }
   if (api) api.runtime.onMessage.addListener((m) => { if (m && m.type === 'vc-toggle-panel') show(!shown) })
 
-  store.load().then(() => { render(); if (P.open) show(true); place() })
+
+  // ---------- ลูกเล่นหน้าตา (ไม่ยุ่งกับเสียง): ธีมสี · แสงตามเพลง · แถบทั้งเพลง · หน้าต่าง EQ ----------
+  const THEMES = { teal: ['#2dd4bf', '#38bdf8'], rose: ['#fb3b6b', '#fb923c'], pink: ['#f472b6', '#c084fc'], violet: ['#a78bfa', '#60a5fa'], gold: ['#fbbf24', '#fb7185'], lime: ['#a3e635', '#2dd4bf'] }
+  let hue = 170, col = THEMES.teal, eqOpen = false, eqArm = false
+  const hex = (h) => { const f = (n) => { const k = (n + h / 30) % 12; return Math.round(255 * (0.64 - 0.32 * Math.max(-1, Math.min(k - 3, 9 - k, 1)))).toString(16).padStart(2, '0') }; return '#' + f(0) + f(8) + f(4) }
+  function paintTheme() {
+    const w = root.querySelector('.wrap')
+    col = P.theme === 'rainbow' ? [hex(hue), hex((hue + 70) % 360)] : THEMES[P.theme] || THEMES.teal
+    for (const [k, v] of [['--teal', col[0]], ['--c2', col[1]], ['--acc55', col[0] + '55'], ['--acc22', col[0] + '22'], ['--acc14', col[0] + '14'], ['--accDeep', col[0] + '2e'], ['--accDeep2', col[1] + '1c']]) w.style.setProperty(k, v)
+  }
+  const fxLv = () => P.fx || 'full'
+  const FXH = 'แผงปิด / เพลงหยุด = ไม่กินเครื่องเลย · เครื่องหน่วงจะลดแสงให้เอง'
+  const solo = { i: -1, old: null }
+  function renderLook() {
+    paintTheme()
+    $('panel').classList.toggle('mini', !!P.mini); $('mini').textContent = P.mini ? '▢' : '–'
+    $('tLook').hidden = P.tab !== 'look'; $('sixBox').hidden = $('aiBox').hidden
+    root.querySelector('.wrap').classList.toggle('fx', fxLv() === 'full')
+    root.querySelectorAll('[data-th]').forEach((b) => b.classList.toggle('on', b.dataset.th === P.theme))
+    root.querySelectorAll('[data-fx]').forEach((b) => b.classList.toggle('on', b.dataset.fx === fxLv()))
+    root.querySelectorAll('[data-vz]').forEach((b) => b.classList.toggle('on', b.dataset.vz === (P.viz || 'bars')))
+    $('viz').hidden = fxLv() === 'off'
+    root.querySelectorAll('.ts').forEach((b, i) => b.classList.toggle('on', solo.i === i))
+    renderEq(); paintMap(); kick()
+  }
+  // --- แถบทั้งเพลง + ช่องสถิติ ---
+  function paintMap() {
+    const v = A.el, ai = P.on && laOn() && v && AIX.dur > 0
+    $('mapBox').hidden = !ai
+    if (!ai) return
+    const c = $('map'), W = (c.width = Math.max(50, c.clientWidth * 2)), H = (c.height = 24), x = c.getContext('2d'), n = Math.ceil(AIX.dur / AIX.B), w = W / AIX.dur
+    x.fillStyle = '#ffffff12'; x.fillRect(0, 0, W, H)
+    x.fillStyle = col[0] + '3c'; for (const p of AIX.pages.keys()) x.fillRect(p * w, 0, w + 1, H)
+    let done = 0
+    for (let k = 0; k < n; k++) { const b = AIX.ai.get(k); if (!b || !b.L) continue; done++; x.fillStyle = b.S && P.six ? col[1] : col[0]; x.fillRect(k * AIX.B * w, 0, AIX.B * w + 1, H) }
+    x.fillStyle = '#fff'; x.fillRect(v.currentTime * w - 2, 0, 5, H)
+    $('s1').textContent = Math.round(P.six ? laAhead6() : laAhead()) + ' วิ'; $('s2').textContent = Math.round(done / n * 100) + '%'
+    $('s3').textContent = (((P.six && LA.ms6) || LA.ms || 0) / 1000).toFixed(1) + ' วิ'
+  }
+  $('map').onclick = (e) => { const r = $('map').getBoundingClientRect(); if (A.el && AIX.dur) A.el.currentTime = (e.clientX - r.left) / r.width * AIX.dur }
+  // --- แสงตามเพลง: ~30 ภาพ/วิ เฉพาะตอนแผงเปิดและเพลงเล่น · เครื่องหน่วงเมื่อไหร่ลดแล้วปิดเอง ---
+  const V = { raf: 0, last: 0, cost: 0, gap: 33, step: 30, bad: 0, bins: null, pk: new Float32Array(64), n: 0 }
+  window.__vcFx = V
+  const fxRun = () => (shown || eqOpen) && fxLv() !== 'off' && !document.hidden && A.nodes && A.el && !A.el.paused
+  function kick() { if (!V.raf && fxRun()) { V.last = 0; V.raf = requestAnimationFrame(frame) } }
+  function fit(c) { const d = Math.min(2, devicePixelRatio || 1), w = Math.round(c.clientWidth * d), h = Math.round(c.clientHeight * d); if (c.width !== w || c.height !== h) { c.width = w; c.height = h } return [w, h] }
+  function frame(now) {
+    V.raf = 0
+    if (!fxRun()) { $('halo').style.opacity = 0.25; return }
+    V.raf = requestAnimationFrame(frame)
+    const dt = now - V.last
+    if (dt < V.step) return
+    const t0 = performance.now()
+    if (V.last) V.gap = V.gap * 0.95 + Math.min(500, dt) * 0.05
+    V.last = now; V.n++
+    const an = A.nodes.anFx, b = V.bins || (V.bins = new Uint8Array(an.frequencyBinCount)); an.getByteFrequencyData(b)
+    const hz = A.ctx.sampleRate / an.fftSize
+    const band = (lo, hi) => { let m = 0; for (let i = Math.max(1, Math.floor(lo / hz)), e = Math.max(i + 1, Math.ceil(hi / hz)); i < e && i < b.length; i++) if (b[i] > m) m = b[i]; return m / 255 }
+    if (shown) { $('halo').style.opacity = (0.2 + 0.8 * Math.pow(band(40, 130), 3)).toFixed(2); drawViz(an, band) }
+    if (eqOpen) drawEq(band)
+    V.cost = V.cost * 0.95 + (performance.now() - t0) * 0.05
+    V.bad = V.cost > 5 || V.gap > V.step * 2.5 ? V.bad + 1 : 0
+    if (V.bad > 90) { V.bad = 0; V.gap = 33; if (V.step < 60) V.step = 66; else { P.fx = 'off'; $('fxH').textContent = 'เครื่องเริ่มหน่วง ระบบเลยปิดแสงให้เอง — กดเปิดใหม่ได้'; render() } }
+  }
+  function drawViz(an, band) {
+    const c = $('viz'), [W, H] = fit(c), x = c.getContext('2d'); x.clearRect(0, 0, W, H)
+    const g = x.createLinearGradient(0, 0, W, 0); g.addColorStop(0, col[0]); g.addColorStop(1, col[1]); x.fillStyle = x.strokeStyle = g; x.lineWidth = 3
+    if (P.viz === 'wave') {
+      const d = V.wave || (V.wave = new Uint8Array(1024)); an.getByteTimeDomainData(d); x.beginPath()
+      for (let i = 0; i < 128; i++) { const y = H / 2 + (d[i * 6] - 128) / 128 * H * 0.48; if (i) x.lineTo(i / 127 * W, y); else x.moveTo(0, y) }
+      x.stroke(); return
+    }
+    const ring = P.viz === 'ring', n = ring ? 48 : 36
+    if (ring) x.beginPath()
+    for (let i = 0; i < n; i++) {
+      const v = Math.pow(band(40 * Math.pow(350, i / n), 40 * Math.pow(350, (i + 1) / n)), 1.8); V.pk[i] = Math.max(v, V.pk[i] - 0.03)
+      if (ring) {
+        const a = i / n * Math.PI * 2 - Math.PI / 2, r = H * 0.2, l = r + H * 0.28 * v + 2
+        for (const cx of [W * 0.2, W / 2, W * 0.8]) { x.moveTo(cx + Math.cos(a) * r, H / 2 + Math.sin(a) * r); x.lineTo(cx + Math.cos(a) * l, H / 2 + Math.sin(a) * l) }
+      } else { const w = W / n, h = Math.max(2, v * H * 0.95); x.fillRect(i * w + 1, H - h, w - 3, h); x.fillRect(i * w + 1, H - V.pk[i] * H * 0.95 - 4, w - 3, 2) }
+    }
+    if (ring) x.stroke()
+  }
+  $('viz').onclick = () => { const s = ['bars', 'wave', 'ring']; P.viz = s[(s.indexOf(P.viz || 'bars') + 1) % 3]; render(); store.save() }
+  root.querySelectorAll('[data-th]').forEach((b) => b.onclick = () => { P.theme = b.dataset.th; render(); store.save() })
+  root.querySelectorAll('[data-vz]').forEach((b) => b.onclick = () => { P.viz = b.dataset.vz; render(); store.save() })
+  root.querySelectorAll('[data-fx]').forEach((b) => b.onclick = () => { P.fx = b.dataset.fx; V.bad = 0; V.step = P.fx === 'lite' ? 66 : 30; V.gap = V.step; $('fxH').textContent = FXH; render(); store.save() })
+  $('fxH').textContent = FXH
+  $('mini').onclick = () => { P.mini = !P.mini; render(); store.save() }
+  setInterval(() => {
+    if (!shown && !eqOpen) return
+    if (P.theme === 'rainbow' && fxLv() !== 'off') { hue = (hue + 9) % 360; paintTheme() }
+    paintMap(); if (eqOpen) eqMeter(); kick()
+  }, 1000)
+  document.addEventListener('visibilitychange', kick)
+  // --- มิกซ์ด่วน 6 แทรค + ฟังเดี่ยว ---
+  const setMix = (m) => { P.mx = m.slice(); P.level = P.mx[0]; change() }
+  root.querySelectorAll('[data-mix]').forEach((b) => b.onclick = () => { solo.i = -1; setMix(b.dataset.mix.split('').map(Number)) })
+  root.querySelectorAll('.trk').forEach((d, i) => {
+    const s = document.createElement('button'); s.className = 'ts'; s.textContent = 'S'; s.title = 'ฟังแทรคนี้เดี่ยวๆ'
+    s.onclick = () => { if (solo.i === i) { solo.i = -1; setMix(solo.old) } else { if (solo.i < 0) solo.old = P.mx.slice(); solo.i = i; setMix(P.mx.map((_, j) => +(j === i))) } }
+    d.style.setProperty('--teal', ['#f472b6', '#c084fc', '#fbbf24', '#34d399', '#60a5fa', '#fb923c'][i]); d.insertBefore(s, d.children[1])
+  })
+  // --- หน้าต่าง EQ 31 ย่าน ---
+  const sg = (v) => (v > 0 ? '+' : '') + v + ' dB'
+  const EQS = [['pre', '🚀 บูสความดัง', -12, 12, 0.5, sg], ['level', 'ดังสม่ำเสมอทุกเพลง', 0, 10, 1, (v) => v ? v + '/10' : 'ปิด'], ['bass', 'เบสบูส', 0, 12, 0.5, sg], ['clear', 'ความใส', 0, 10, 0.5, sg], ['wide', 'ความกว้างเสียง', 0, 200, 5, (v) => v + '%'], ['bal', 'ซ้าย – ขวา', -100, 100, 5, (v) => v ? (v < 0 ? 'ซ้าย ' : 'ขวา ') + Math.abs(v) + '%' : 'กลาง'], ['q', 'ความคมของย่าน', 0.8, 2, 0.1, (v) => v.toFixed(1) + 'x']]
+  const copy = (o) => JSON.parse(JSON.stringify(o))
+  function eqChange(save = true) { eqApply(); renderEq(); if (save) store.save() }
+  async function eqPower(on) {
+    P.eq.on = on
+    if (on && !P.on) { P.on = true; setLevel(1); try { await A.start() } catch { /* ดูข้อความในแผง */ } change() } // เปิด EQ ล้วนๆ = เพลงเต็ม ไม่ตัดร้อง
+    eqChange()
+  }
+  const eqTouch = () => { if (P.eq.on) eqChange(); else eqPower(true) }
+  for (const [k, name, lo, hi, st, f] of EQS) {
+    const d = document.createElement('div'), l = document.createElement('label'), v = document.createElement('span'), r = document.createElement('input')
+    d.className = 'eqs'; l.textContent = name; v.className = 'val'; r.type = 'range'; Object.assign(r, { min: lo, max: hi, step: st })
+    r.oninput = () => { P.eq[k] = +r.value; eqTouch() }
+    l.ondblclick = () => { P.eq[k] = EQ0()[k]; eqChange() }
+    d.append(l, v, r); $('eqL').appendChild(d); d.paint = () => { r.value = P.eq[k]; paintRange(r); v.textContent = f(P.eq[k]) }
+  }
+  for (const [k, [name, pts]] of Object.entries(EQ_SET)) {
+    const b = document.createElement('button'); b.className = 'chip'; b.dataset.eq = k; b.textContent = name
+    b.onclick = () => { P.eq.g = eqCurve(pts); P.eq.name = k; eqTouch() }
+    $('eqP').appendChild(b)
+  }
+  for (let i = 0; i < 3; i++) {
+    const b = document.createElement('button'); b.className = 'chip'; b.dataset.my = i
+    b.onclick = () => {
+      if (eqArm || !P.eq.my[i]) { const e = copy(P.eq); delete e.my; delete e.on; P.eq.my[i] = e; eqArm = false } else Object.assign(P.eq, copy(P.eq.my[i]))
+      P.eq.name = 'my' + i; eqTouch()
+    }
+    $('eqP').appendChild(b)
+  }
+  $('eqSave').onclick = () => { eqArm = !eqArm; renderEq() }
+  $('eqReset').onclick = () => { const { my, on } = P.eq; P.eq = { ...EQ0(), my, on }; eqChange() }
+  for (const id of ['eqOn', 'eqOn2']) $(id).onchange = (e) => eqPower(e.target.checked)
+  const eqShow = (on) => { eqOpen = on; $('eqp').classList.toggle('show', on); renderEq(); kick() }
+  $('eqBtn').onclick = () => eqShow(!eqOpen); $('eqClose').onclick = () => eqShow(false)
+  function renderEq() {
+    const E = P.eq
+    $('eqOn').checked = $('eqOn2').checked = !!E.on
+    $('eqN').textContent = !E.on ? 'ปิด' : EQ_SET[E.name] ? EQ_SET[E.name][0] : /^my/.test(E.name) ? '⭐ ของฉัน ' + (+E.name[2] + 1) : 'ปรับเอง'
+    if (!eqOpen) return
+    $('eqp').classList.toggle('off', !E.on)
+    root.querySelectorAll('.eqs').forEach((d) => d.paint())
+    root.querySelectorAll('[data-eq]').forEach((b) => b.classList.toggle('on', b.dataset.eq === E.name))
+    root.querySelectorAll('[data-my]').forEach((b) => { const i = +b.dataset.my; b.textContent = (eqArm ? '💾 ช่อง ' : E.my[i] ? '⭐ ของฉัน ' : '＋ ว่าง ') + (i + 1); b.classList.toggle('on', E.name === 'my' + i) })
+    $('eqSave').classList.toggle('held', eqArm); $('eqSave').textContent = eqArm ? 'เลือกช่องที่จะเก็บ…' : '💾 เก็บค่านี้'
+    drawEq(null); eqMeter()
+  }
+  function eqMeter() { const r = EQ.on && A.nodes ? A.nodes.limR.reduction : 0; $('eqM').textContent = r < -6 ? `⚠ ดังมาก ระบบกันแตกกดอยู่ ${r.toFixed(0)} dB — ลดบูสลงเสียงจะใสกว่า` : 'ลากจุดขึ้น/ลง หรือลากยาวข้ามหลายย่าน · แตะจุดสองทีกลับเป็น 0' }
+  const EX = (i, W) => W * (0.03 + 0.94 * i / 30), EY = (db, H) => H * (0.1 + 0.74 * (12 - db) / 24)
+  function drawEq(band) {
+    const c = $('eqC'), [W, H] = fit(c), x = c.getContext('2d'), d = W / Math.max(1, c.clientWidth), g = P.eq.g, sr = A.ctx ? A.ctx.sampleRate : 48000
+    if (!W) return
+    x.clearRect(0, 0, W, H); x.lineWidth = d; x.textAlign = 'center'
+    if (band) { x.fillStyle = col[1] + '30'; for (let i = 0; i < 31; i++) { const v = Math.pow(band(EQF[i] * 0.89, EQF[i] * 1.12), 1.6) * H * 0.72; x.fillRect(EX(i, W) - W * 0.012, H * 0.84 - v, W * 0.024, v) } }
+    for (const db of [-12, -6, 0, 6, 12]) { x.strokeStyle = db ? '#ffffff12' : '#ffffff38'; x.beginPath(); x.moveTo(W * 0.02, EY(db, H)); x.lineTo(W * 0.98, EY(db, H)); x.stroke() }
+    const key = g.join() + '|' + P.eq.q + '|' + sr
+    if (V.ek !== key) { // เส้นเสียงจริง คำนวณใหม่เฉพาะตอนค่าเปลี่ยน
+      V.ek = key; V.ep = []; const sol = eqSolve(g, sr)
+      for (let i = 0; i <= 120; i++) { const f = Math.min(20 * Math.pow(1000, i / 120), sr * 0.45); let y = 0; for (let j = 0; j < 31; j++) if (Math.abs(sol[j]) > 0.01) y += eqPeakDb(f, EQF[j], eqQ(EQF[j], sr), sol[j], sr); V.ep.push(y) }
+    }
+    x.beginPath(); V.ep.forEach((y, i) => { const X = EX(i / 4, W), Y = EY(Math.max(-14, Math.min(14, y)), H); if (i) x.lineTo(X, Y); else x.moveTo(X, Y) })
+    x.strokeStyle = col[0]; x.lineWidth = 2.5 * d; x.stroke(); x.lineTo(EX(30, W), H * 0.84); x.lineTo(EX(0, W), H * 0.84)
+    const gr = x.createLinearGradient(0, 0, 0, H * 0.84); gr.addColorStop(0, col[0] + '66'); gr.addColorStop(1, col[0] + '00'); x.fillStyle = gr; x.fill()
+    const small = c.clientWidth < 620
+    for (let i = 0; i < 31; i++) {
+      const X = EX(i, W), Y = EY(g[i], H)
+      x.fillStyle = col[0]; x.beginPath(); x.arc(X, Y, (small ? 5 : 7) * d, 0, 7); x.fill(); x.fillStyle = '#0b1220'; x.beginPath(); x.arc(X, Y, (small ? 2 : 3) * d, 0, 7); x.fill()
+      x.fillStyle = '#e8eef9'; x.font = `600 ${(small ? 8 : 10) * d}px system-ui,sans-serif`; if (g[i] || !small) x.fillText((g[i] > 0 ? '+' : '') + g[i], X, Y - 12 * d)
+      if (!small || i % 3 === 0) { x.fillStyle = '#8c9ab3'; x.fillText(EQF[i] >= 1000 ? +(EQF[i] / 1000).toFixed(1) + 'k' : Math.round(EQF[i]), X, H * 0.95) }
+    }
+  }
+  let ed = null
+  const eAt = (e) => { const r = $('eqC').getBoundingClientRect(); return [Math.max(0, Math.min(30, Math.round(((e.clientX - r.left) / r.width - 0.03) / 0.94 * 30))), Math.max(-12, Math.min(12, Math.round((12 - ((e.clientY - r.top) / r.height - 0.1) / 0.74 * 24) * 2) / 2))] }
+  $('eqC').onpointerdown = (e) => {
+    const [i, db] = eAt(e), now = Date.now(); P.eq.name = 'me'
+    if (ed && ed.i === i && now - ed.t < 350) { P.eq.g[i] = 0; ed = { i: -1, t: 0, up: true }; eqChange(); return }
+    ed = { i, t: now, up: false }; try { $('eqC').setPointerCapture(e.pointerId) } catch { /* ไม่เป็นไร */ }
+    P.eq.g[i] = db; if (P.eq.on) eqChange(false); else eqPower(true)
+  }
+  $('eqC').onpointermove = (e) => { if (!ed || ed.up) return; const [i, db] = eAt(e); for (let j = Math.min(i, ed.i); j <= Math.max(i, ed.i); j++) P.eq.g[j] = db; ed.i = i; eqChange(false) }
+  $('eqC').onpointerup = $('eqC').onpointercancel = () => { if (ed) { ed.up = true; store.save() } }
+  let ew = null
+  $('eqD').onpointerdown = (e) => { if (e.target.closest('button,label')) return; const r = $('eqp').getBoundingClientRect(); ew = [e.clientX - r.left, e.clientY - r.top]; $('eqD').setPointerCapture(e.pointerId) }
+  $('eqD').onpointermove = (e) => { if (ew) Object.assign($('eqp').style, { left: Math.max(0, Math.min(innerWidth - 120, e.clientX - ew[0])) + 'px', top: Math.max(0, Math.min(innerHeight - 40, e.clientY - ew[1])) + 'px', bottom: 'auto', transform: 'none' }) }
+  $('eqD').onpointerup = $('eqD').onpointercancel = () => { ew = null }
+  addEventListener('resize', () => { if (eqOpen) renderEq() })
+
+  store.load().then(() => { P.eq = Object.assign(EQ0(), P.eq || {}); if (!Array.isArray(P.eq.g) || P.eq.g.length !== 31) P.eq.g = EQ0().g; V.step = P.fx === 'lite' ? 66 : 30; render(); if (P.open) show(true); place() })
 })()
 
 }) }
