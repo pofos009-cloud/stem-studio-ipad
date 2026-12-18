@@ -1,11 +1,11 @@
 // ==UserScript==
 // @name         Vocal Cut · ตัดเสียงร้อง YouTube (iPad)
 // @description  ตัดเสียงร้องในคลิป YouTube แบบสด ปุ่ม 0% / 25% / 100% แบบกล่อง T300 — ดักเสียงที่ YouTube โหลดมาแล้วตัดในเครื่อง ไม่ใช้ AI เบามาก
-// @version      2.1.2
+// @version      2.1.3
 // @match        https://www.youtube.com/*
 // @match        https://m.youtube.com/*
 // @match        https://music.youtube.com/*
-// @run-at       document-start
+// @run-at       document-idle
 // @inject-into  content
 // @noframes
 // @updateURL    https://pofos009-cloud.github.io/stem-studio-ipad/vocal-cut/vocal-cut.user.js
@@ -15,7 +15,7 @@
 ;(() => {
 if (window.top !== window || window.__vcUS) return
 window.__vcUS = true
-window.__vcVer = "2.1.2"
+window.__vcVer = "2.1.3"
 const vcBad = (e) => { // เริ่มไม่สำเร็จ → บอกบนจอ จะได้รู้ว่าติดตรงไหน
   const d = document.createElement('div')
   d.textContent = '⚠ Vocal Cut ' + window.__vcVer + ': ' + (e && e.message || e)
